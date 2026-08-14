@@ -535,13 +535,14 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
   }
 
   if (canceled) {
-    await finalizeJob(jobId, "canceled", { sent, failed, requested: job.requested, creditsSpent: job.credits_spent, userId: job.user_id, mode }, settings);
+    await finalizeJob(table, jobId, "canceled", { sent, failed, requested: job.requested, creditsSpent: job.credits_spent, userId: job.user_id, mode }, settings);
     return { more: false };
   }
 
   const finished = sent >= job.requested || failed >= maxFailures;
   if (finished) {
     await finalizeJob(
+      table,
       jobId,
       sent > 0 ? "done" : "failed",
       { sent, failed, requested: job.requested, creditsSpent: job.credits_spent, userId: job.user_id, mode },
@@ -552,8 +553,9 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
   return { more: true };
 }
 
-/** Fecha o job: devolve o crédito das visitas que não foram entregues. */
+/** Fecha o job: devolve o crédito do que não foi entregue. */
 async function finalizeJob(
+  table: JobTable,
   jobId: string,
   status: string,
   info: {
@@ -571,8 +573,7 @@ async function finalizeJob(
   const usedCredits = Math.ceil(Math.max(info.sent, 0) / perCredit);
   const giveBack = settings.autoRefund ? Math.max(0, info.creditsSpent - usedCredits) : 0;
   if (giveBack > 0) await refundCredits(info.userId, giveBack);
-  await supabaseAdmin
-    .from("visit_jobs")
+  await jobs(table)
     .update({
       status,
       sent: info.sent,
@@ -587,7 +588,8 @@ async function finalizeJob(
 }
 
 export async function getJob(jobId: string, userId: string | null) {
-  const q = supabaseAdmin.from("visit_jobs").select("*").eq("id", jobId);
+  const table = await resolveTable(jobId);
+  const q = jobs(table).select("*").eq("id", jobId);
   const { data } = await (userId ? q.eq("user_id", userId) : q).maybeSingle();
   if (!data) return null;
   return {
