@@ -751,14 +751,34 @@ export async function saveSettings(patch: Record<string, unknown>) {
   return loadSettings();
 }
 
+/** Números do painel admin, SEMPRE separados por serviço. */
 export async function adminStats() {
   const { count: users } = await supabaseAdmin.from("profiles").select("id", { count: "exact", head: true });
-  const { count: jobs } = await supabaseAdmin.from("visit_jobs").select("id", { count: "exact", head: true });
-  const { data: agg } = await supabaseAdmin.from("visit_jobs").select("sent, failed, status");
-  const sent = (agg ?? []).reduce((a, b) => a + (b.sent ?? 0), 0);
-  const failed = (agg ?? []).reduce((a, b) => a + (b.failed ?? 0), 0);
-  const running = (agg ?? []).filter((j) => j.status === "running" || j.status === "queued").length;
-  return { users: users ?? 0, jobs: jobs ?? 0, sent, failed, running };
+
+  const per = async (table: JobTable) => {
+    const { data } = await jobs(table).select("sent, failed, status, requested");
+    const rows = data ?? [];
+    return {
+      jobs: rows.length,
+      sent: rows.reduce((a, b) => a + (b.sent ?? 0), 0),
+      failed: rows.reduce((a, b) => a + (b.failed ?? 0), 0),
+      requested: rows.reduce((a, b) => a + (b.requested ?? 0), 0),
+      running: rows.filter((j) => j.status === "running" || j.status === "queued").length,
+      done: rows.filter((j) => j.status === "done").length,
+    };
+  };
+
+  const [visits, friends] = await Promise.all([per("visit_jobs"), per("friend_jobs")]);
+  return {
+    users: users ?? 0,
+    visits,
+    friends,
+    // totais gerais (soma dos dois serviços)
+    jobs: visits.jobs + friends.jobs,
+    sent: visits.sent + friends.sent,
+    failed: visits.failed + friends.failed,
+    running: visits.running + friends.running,
+  };
 }
 
 /* ------------------------------------------------------------------ */
