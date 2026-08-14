@@ -226,12 +226,36 @@ function AdminPage() {
         <h1 className="text-2xl font-black">Painel Admin</h1>
 
         {stats && (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-            <Card title="Usuários" value={stats.users} />
-            <Card title="Envios" value={stats.jobs} />
-            <Card title="Visitas ok" value={stats.sent} />
-            <Card title="Falhas" value={stats.failed} />
-            <Card title="Rodando" value={stats.running} icon={<Activity className="h-4 w-4 text-primary" />} />
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Card title="Usuários" value={stats.users} />
+              <Card title="Envios (total)" value={stats.jobs} />
+              <Card title="Falhas (total)" value={stats.failed} />
+              <Card title="Rodando" value={stats.running} icon={<Activity className="h-4 w-4 text-primary" />} />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-border bg-card p-4">
+                <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-muted-foreground">Visitas</h2>
+                <div className="grid grid-cols-2 gap-3">
+                  <Card title="Envios" value={stats.visits.jobs} />
+                  <Card title="Visitas enviadas" value={stats.visits.sent} />
+                  <Card title="Falhas" value={stats.visits.failed} />
+                  <Card title="Rodando" value={stats.visits.running} />
+                </div>
+              </div>
+              <div className="rounded-xl border border-border bg-card p-4">
+                <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-muted-foreground">
+                  Pedidos de amizade
+                </h2>
+                <div className="grid grid-cols-2 gap-3">
+                  <Card title="Envios" value={stats.friends.jobs} />
+                  <Card title="Pedidos enviados" value={stats.friends.sent} />
+                  <Card title="Falhas" value={stats.friends.failed} />
+                  <Card title="Rodando" value={stats.friends.running} />
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
