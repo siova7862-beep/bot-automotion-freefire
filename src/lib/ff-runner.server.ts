@@ -382,10 +382,11 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
   const started = Date.now();
   const settings = await loadSettings();
 
-  const { data: job } = await supabaseAdmin.from("visit_jobs").select("*").eq("id", jobId).maybeSingle();
+  const table = await resolveTable(jobId);
+  const { data: job } = await jobs(table).select("*").eq("id", jobId).maybeSingle();
   if (!job || job.status === "done" || job.status === "failed" || job.status === "canceled") return { more: false };
 
-  const mode: JobMode = job.mode === "friend" ? "friend" : "visit";
+  const mode: JobMode = modeOf(table);
 
   const threadCount = Math.min(
     settings.maxThreads,
@@ -393,8 +394,7 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
     Math.max(1, job.requested - job.sent),
   );
 
-  await supabaseAdmin
-    .from("visit_jobs")
+  await jobs(table)
     .update({
       status: "running",
       threads: threadCount,
