@@ -101,8 +101,8 @@ function PainelPage() {
           </Button>
         </div>
 
-        <History title="Histórico de visitas" unit="visitas" items={jobs} />
-        <History title="Histórico de pedidos de amizade" unit="pedidos" items={friendJobs} />
+        <JobHistory title="Histórico de visitas" unit="visitas" items={jobs} />
+        <JobHistory title="Histórico de pedidos de amizade" unit="pedidos" items={friendJobs} />
       </main>
     </SiteShell>
   );
