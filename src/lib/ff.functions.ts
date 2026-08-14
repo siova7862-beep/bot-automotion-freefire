@@ -107,15 +107,34 @@ export const getJobStatus = createServerFn({ method: "POST" })
     return job;
   });
 
-/** Envio ativo do usuário (para reabrir o site e continuar acompanhando). */
+/** Envios ativos do usuário (visitas e pedidos, cada um no seu lugar). */
 export const getActiveJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { activeJobFor, getJob, listJobs } = await import("./ff-runner.server");
-    const id = await activeJobFor(context.userId);
-    const active = id ? await getJob(id, context.userId) : null;
-    if (id) await (await import("./ff-web.server")).kickWorker(id);
-    return { active, history: await listJobs(context.userId) };
+    const [visitId, friendId] = await Promise.all([
+      activeJobFor(context.userId, "visit"),
+      activeJobFor(context.userId, "friend"),
+    ]);
+    const [activeVisit, activeFriend, visitHistory, friendHistory] = await Promise.all([
+      visitId ? getJob(visitId, context.userId) : null,
+      friendId ? getJob(friendId, context.userId) : null,
+      listJobs(context.userId, "visit"),
+      listJobs(context.userId, "friend"),
+    ]);
+    const { kickWorker } = await import("./ff-web.server");
+    if (visitId) await kickWorker(visitId);
+    if (friendId) await kickWorker(friendId);
+    return {
+      active: activeVisit ?? activeFriend,
+      activeVisit,
+      activeFriend,
+      visitHistory,
+      friendHistory,
+      history: [...visitHistory, ...friendHistory].sort((a, b) =>
+        String(b.created_at).localeCompare(String(a.created_at)),
+      ),
+    };
   });
 
 export const cancelVisitJob = createServerFn({ method: "POST" })
