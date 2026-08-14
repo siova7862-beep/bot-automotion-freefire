@@ -618,8 +618,8 @@ export async function getJob(jobId: string, userId: string | null) {
 
 
 export async function cancelJob(jobId: string, userId: string) {
-  await supabaseAdmin
-    .from("visit_jobs")
+  const table = await resolveTable(jobId);
+  await jobs(table)
     .update({ status: "canceled", finished_at: new Date().toISOString(), updated_at: new Date().toISOString() })
     .eq("id", jobId)
     .eq("user_id", userId)
@@ -627,9 +627,9 @@ export async function cancelJob(jobId: string, userId: string) {
   return { ok: true as const };
 }
 
-export async function activeJobFor(userId: string) {
-  const { data } = await supabaseAdmin
-    .from("visit_jobs")
+/** Envio ativo do usuário em um dos serviços. */
+export async function activeJobFor(userId: string, mode: JobMode = "visit") {
+  const { data } = await jobs(tableFor(mode))
     .select("id")
     .eq("user_id", userId)
     .in("status", ["queued", "running"])
@@ -639,35 +639,38 @@ export async function activeJobFor(userId: string) {
   return data?.id ?? null;
 }
 
-export async function listJobs(userId: string) {
-  const { data } = await supabaseAdmin
-    .from("visit_jobs")
-    .select(
-      "id, target_uid, mode, requested, sent, failed, status, region, created_at, threads, refunded_credits, refunded_visits, credits_spent",
-    )
+const JOB_COLS =
+  "id, target_uid, mode, requested, sent, failed, status, region, created_at, threads, refunded_credits, refunded_visits, credits_spent";
+
+/** Histórico de um serviço só (visitas OU pedidos). */
+export async function listJobs(userId: string, mode: JobMode = "visit") {
+  const { data } = await jobs(tableFor(mode))
+    .select(JOB_COLS)
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(20);
   return data ?? [];
 }
 
-/** Reencaminha jobs parados (chamado pelo cron e após cada tick). */
+/** Reencaminha jobs parados dos DOIS serviços (cron + após cada tick). */
 export async function stalledJobs() {
-
   const cutoff = new Date(Date.now() - 45_000).toISOString();
-  const { data } = await supabaseAdmin
-    .from("visit_jobs")
-    .select("id")
-    .in("status", ["queued", "running"])
-    .lt("updated_at", cutoff)
-    .limit(10);
-  return (data ?? []).map((d) => d.id as string);
+  const pick = async (table: JobTable) => {
+    const { data } = await jobs(table)
+      .select("id")
+      .in("status", ["queued", "running"])
+      .lt("updated_at", cutoff)
+      .limit(10);
+    return (data ?? []).map((d) => d.id as string);
+  };
+  const [v, f] = await Promise.all([pick("visit_jobs"), pick("friend_jobs")]);
+  return [...v, ...f];
 }
 
 /** Diz se um envio deixou de dar sinal de vida (worker caiu). */
 export async function isStalled(jobId: string, seconds = 12) {
-  const { data } = await supabaseAdmin
-    .from("visit_jobs")
+  const table = await resolveTable(jobId);
+  const { data } = await jobs(table)
     .select("status, last_tick_at, updated_at")
     .eq("id", jobId)
     .maybeSingle();
