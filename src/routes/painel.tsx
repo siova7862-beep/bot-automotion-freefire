@@ -39,6 +39,7 @@ function PainelPage() {
   const [balance, setBalance] = useState<{ total: number; freeCredits: number; paidCredits: number; ipBlocked: boolean } | null>(null);
   const [ip, setIp] = useState<{ clientIp: string; serverIp: string; country: string } | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [friendJobs, setFriendJobs] = useState<Job[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
@@ -50,12 +51,19 @@ function PainelPage() {
     wallet({}).then(setBalance).catch(() => undefined);
     net({}).then(setIp);
     supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }).then(({ data }) => setIsAdmin(Boolean(data)));
+    const cols = "id, target_uid, sent, failed, credits_spent, created_at";
     supabase
       .from("visit_jobs")
-      .select("id, target_uid, sent, failed, credits_spent, created_at")
+      .select(cols)
       .order("created_at", { ascending: false })
       .limit(20)
       .then(({ data }) => setJobs((data ?? []) as Job[]));
+    supabase
+      .from("friend_jobs")
+      .select(cols)
+      .order("created_at", { ascending: false })
+      .limit(20)
+      .then(({ data }) => setFriendJobs((data ?? []) as Job[]));
   }, [user, wallet, net]);
 
   return (
