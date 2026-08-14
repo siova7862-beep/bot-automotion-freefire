@@ -88,9 +88,15 @@ function AdminPage() {
 
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
-  const [stats, setStats] = useState<{ users: number; jobs: number; sent: number; failed: number; running: number } | null>(
-    null,
-  );
+  const [stats, setStats] = useState<{
+    users: number;
+    jobs: number;
+    sent: number;
+    failed: number;
+    running: number;
+    visits: { jobs: number; sent: number; failed: number; running: number };
+    friends: { jobs: number; sent: number; failed: number; running: number };
+  } | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [email, setEmail] = useState("");
   const [amount, setAmount] = useState<number | null>(10);
