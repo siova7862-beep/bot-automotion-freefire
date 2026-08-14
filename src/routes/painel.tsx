@@ -108,6 +108,35 @@ function PainelPage() {
   );
 }
 
+/** Lista de envios de um serviço só — visitas e pedidos nunca se misturam. */
+function JobHistory({ title, unit, items }: { title: string; unit: string; items: Job[] }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <h2 className="mb-3 text-lg font-bold">{title}</h2>
+      {items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nenhum envio ainda.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {items.map((j) => (
+            <li key={j.id} className="flex items-center justify-between py-2 text-sm">
+              <span>
+                ID <b>{j.target_uid}</b>
+                <span className="ml-2 text-muted-foreground">
+                  {new Date(j.created_at).toLocaleString("pt-BR")}
+                </span>
+              </span>
+              <span className="text-muted-foreground">
+                {j.sent} {unit} · {j.credits_spent} cr.
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+
 function Card({
   icon,
   label,
