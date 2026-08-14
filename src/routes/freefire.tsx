@@ -179,7 +179,7 @@ function FreeFirePage() {
           if (j.player) setPlayer(j.player as Player);
           if (j.status !== "running" && j.status !== "queued") {
             refreshWallet();
-            if (j.status === "done") toast.success(`${j.sent} visitas entregues`);
+            if (j.status === "done") toast.success(`${j.sent} ${isFriend ? "pedidos" : "visitas"} entregues`);
           }
         })
         .catch(() => undefined);
@@ -298,7 +298,7 @@ function FreeFirePage() {
           <img src="/icon-freefire.png" alt="Free Fire" width={48} height={48} className="h-12 w-12" loading="lazy" />
           <div>
             <h1 className="text-2xl font-black">Visitas Free Fire</h1>
-            <p className="text-sm text-muted-foreground">1 crédito = {perCredit} visitas reais.</p>
+            <p className="text-sm text-muted-foreground">1 crédito = {perCredit} {isFriend ? "pedidos de amizade" : "visitas reais"}.</p>
           </div>
         </div>
 
@@ -433,7 +433,7 @@ function FreeFirePage() {
               </Button>
             ) : (
               <Button onClick={doSend} disabled={busy !== "" || balance?.banned}>
-                <Send className="h-4 w-4" /> {busy === "send" ? "Iniciando…" : "Enviar visitas"}
+                <Send className="h-4 w-4" /> {busy === "send" ? "Iniciando…" : isFriend ? "Enviar pedidos" : "Enviar visitas"}
               </Button>
             )}
           </div>
@@ -477,7 +477,7 @@ function FreeFirePage() {
                       <span className="text-muted-foreground">{t.status}</span>
                     </div>
                     <p className="text-muted-foreground">
-                      IP {t.ip} · {t.sent} visitas · {t.failed} falhas · {t.rotations} trocas
+                      IP {t.ip} · {t.sent} {isFriend ? "pedidos" : "visitas"} · {t.failed} falhas · {t.rotations} trocas
                     </p>
                   </div>
                 ))}
@@ -486,7 +486,7 @@ function FreeFirePage() {
 
             {job.refundedVisits > 0 && job.status !== "running" && job.status !== "queued" && (
               <p className="text-xs text-primary">
-                Faltaram {job.refundedVisits} visitas — devolvemos {job.refundedCredits} crédito(s) para você.
+                Faltaram {job.refundedVisits} {isFriend ? "pedidos" : "visitas"} — devolvemos {job.refundedCredits} crédito(s) para você.
               </p>
             )}
             {running && (
