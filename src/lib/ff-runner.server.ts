@@ -307,22 +307,27 @@ export async function createJob(args: {
   const needed = Math.ceil(amount / Math.max(1, perCredit));
   const threads = Math.min(settings.maxThreads, Math.max(1, args.threads ?? 1), amount);
 
-  const { data: running } = await supabaseAdmin
-    .from("visit_jobs")
+  const table = tableFor(mode);
+
+  // Um envio por vez POR SERVIÇO: visitas e pedidos podem rodar em paralelo.
+  const { data: running } = await jobs(table)
     .select("id")
     .eq("user_id", args.userId)
     .in("status", ["queued", "running"])
     .limit(1);
   if (running && running.length) {
-    return { ok: false as const, error: "Você já tem um envio rodando.", jobId: running[0]!.id as string };
+    return {
+      ok: false as const,
+      error: mode === "friend" ? "Você já tem um envio de pedidos rodando." : "Você já tem um envio de visitas rodando.",
+      jobId: running[0]!.id as string,
+    };
   }
 
   const paid = await spendCredits(args.userId, needed);
   if (!paid) return { ok: false as const, error: `Você precisa de ${needed} crédito(s).`, jobId: null };
 
   const region = (args.region || settings.defaultRegion).toUpperCase();
-  const { data, error } = await supabaseAdmin
-    .from("visit_jobs")
+  const { data, error } = await jobs(table)
     .insert({
       user_id: args.userId,
       target_uid: args.uid,
@@ -336,7 +341,6 @@ export async function createJob(args: {
       nick_prefix: settings.nickMode === "prefix" ? settings.nickPrefix : "",
       current_ip: generateIp(region),
     })
-
     .select("id")
     .single();
   if (error || !data) {
