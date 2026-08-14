@@ -428,8 +428,7 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
   });
 
   const flush = async () => {
-    await supabaseAdmin
-      .from("visit_jobs")
+    await jobs(table)
       .update({
         sent,
         failed,
@@ -449,8 +448,7 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
   }, FLUSH_MS);
 
   const cancelWatcher = setInterval(() => {
-    void supabaseAdmin
-      .from("visit_jobs")
+    void jobs(table)
       .select("status")
       .eq("id", jobId)
       .maybeSingle()
