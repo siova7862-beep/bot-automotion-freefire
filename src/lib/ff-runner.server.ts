@@ -20,6 +20,25 @@ import {
 /** Tipo de envio: visitas no perfil ou pedidos de amizade. */
 export type JobMode = "visit" | "friend";
 
+/**
+ * Cada serviço tem o SEU lugar: visitas ficam em `visit_jobs` e pedidos de
+ * amizade em `friend_jobs`. Nada se mistura — nem contagem, nem histórico.
+ */
+export type JobTable = "visit_jobs" | "friend_jobs";
+export const tableFor = (mode: JobMode): JobTable => (mode === "friend" ? "friend_jobs" : "visit_jobs");
+export const modeOf = (table: JobTable): JobMode => (table === "friend_jobs" ? "friend" : "visit");
+
+/** As duas tabelas têm exatamente as mesmas colunas. */
+const jobs = (table: JobTable) => supabaseAdmin.from(table as "visit_jobs");
+
+/** Descobre em qual tabela o envio está (visitas ou pedidos). */
+async function resolveTable(jobId: string): Promise<JobTable> {
+  const { data } = await supabaseAdmin.from("visit_jobs").select("id").eq("id", jobId).maybeSingle();
+  return data ? "visit_jobs" : "friend_jobs";
+}
+
+
+
 
 export type AppSettings = {
   maintenanceEnabled: boolean;
