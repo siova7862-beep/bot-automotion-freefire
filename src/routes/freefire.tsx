@@ -203,30 +203,37 @@ function FreeFirePage() {
   // atualização instantânea via realtime do banco (barra enche em tempo real)
   useEffect(() => {
     if (!jobId) return;
+    const apply = (payload: { new: unknown }) => {
+      const row = payload.new as Record<string, unknown>;
+      setJob((prev) =>
+        prev && prev.id === row["id"]
+          ? {
+              ...prev,
+              sent: Number(row["sent"] ?? prev.sent),
+              failed: Number(row["failed"] ?? prev.failed),
+              status: String(row["status"] ?? prev.status),
+              currentIp: (row["current_ip"] as string | null) ?? prev.currentIp,
+              ipRotations: Number(row["ip_rotations"] ?? prev.ipRotations),
+              threadStats: (row["thread_stats"] as ThreadStat[] | null) ?? prev.threadStats,
+              refundedCredits: Number(row["refunded_credits"] ?? prev.refundedCredits),
+              refundedVisits: Number(row["refunded_visits"] ?? prev.refundedVisits),
+              lastError: (row["last_error"] as string | null) ?? prev.lastError,
+            }
+          : prev,
+      );
+    };
+    // o envio pode estar na tabela de visitas OU na de pedidos de amizade
     const channel = supabase
       .channel(`job-${jobId}`)
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "visit_jobs", filter: `id=eq.${jobId}` },
-        (payload) => {
-          const row = payload.new as Record<string, unknown>;
-          setJob((prev) =>
-            prev && prev.id === row["id"]
-              ? {
-                  ...prev,
-                  sent: Number(row["sent"] ?? prev.sent),
-                  failed: Number(row["failed"] ?? prev.failed),
-                  status: String(row["status"] ?? prev.status),
-                  currentIp: (row["current_ip"] as string | null) ?? prev.currentIp,
-                  ipRotations: Number(row["ip_rotations"] ?? prev.ipRotations),
-                  threadStats: (row["thread_stats"] as ThreadStat[] | null) ?? prev.threadStats,
-                  refundedCredits: Number(row["refunded_credits"] ?? prev.refundedCredits),
-                  refundedVisits: Number(row["refunded_visits"] ?? prev.refundedVisits),
-                  lastError: (row["last_error"] as string | null) ?? prev.lastError,
-                }
-              : prev,
-          );
-        },
+        apply,
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "friend_jobs", filter: `id=eq.${jobId}` },
+        apply,
       )
       .subscribe();
     return () => {
