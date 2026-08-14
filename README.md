@@ -1,14 +1,18 @@
-# Welcome to your Lovable project
+# Guest Grant Journal
+
+Veja issos é crie um python onde faz negocio do grant guest major get tudo issos e salva no json e quero que vc teste ver se funciona
 
 This project was built with [Lovable](https://lovable.dev).
 
+**Live app**: https://boost-visits-ff.lovable.app
+
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/2f313dff-a8cb-4b04-99cf-b59ec3e7656c).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +24,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS

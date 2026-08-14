@@ -10,33 +10,141 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AtualizacoesRouteImport } from './routes/atualizacoes'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BanidosRouteImport } from './routes/banidos'
+import { Route as FreefireRouteImport } from './routes/freefire'
+import { Route as PainelRouteImport } from './routes/painel'
+import { Route as PlanosRouteImport } from './routes/planos'
+import { Route as ApiPublicWorkerTickRouteImport } from './routes/api/public/worker/tick'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AtualizacoesRoute = AtualizacoesRouteImport.update({
+  id: '/atualizacoes',
+  path: '/atualizacoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BanidosRoute = BanidosRouteImport.update({
+  id: '/banidos',
+  path: '/banidos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FreefireRoute = FreefireRouteImport.update({
+  id: '/freefire',
+  path: '/freefire',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PainelRoute = PainelRouteImport.update({
+  id: '/painel',
+  path: '/painel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanosRoute = PlanosRouteImport.update({
+  id: '/planos',
+  path: '/planos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicWorkerTickRoute = ApiPublicWorkerTickRouteImport.update({
+  id: '/api/public/worker/tick',
+  path: '/api/public/worker/tick',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/atualizacoes': typeof AtualizacoesRoute
+  '/auth': typeof AuthRoute
+  '/banidos': typeof BanidosRoute
+  '/freefire': typeof FreefireRoute
+  '/painel': typeof PainelRoute
+  '/planos': typeof PlanosRoute
+  '/api/public/worker/tick': typeof ApiPublicWorkerTickRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/atualizacoes': typeof AtualizacoesRoute
+  '/auth': typeof AuthRoute
+  '/banidos': typeof BanidosRoute
+  '/freefire': typeof FreefireRoute
+  '/painel': typeof PainelRoute
+  '/planos': typeof PlanosRoute
+  '/api/public/worker/tick': typeof ApiPublicWorkerTickRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/atualizacoes': typeof AtualizacoesRoute
+  '/auth': typeof AuthRoute
+  '/banidos': typeof BanidosRoute
+  '/freefire': typeof FreefireRoute
+  '/painel': typeof PainelRoute
+  '/planos': typeof PlanosRoute
+  '/api/public/worker/tick': typeof ApiPublicWorkerTickRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/atualizacoes'
+    | '/auth'
+    | '/banidos'
+    | '/freefire'
+    | '/painel'
+    | '/planos'
+    | '/api/public/worker/tick'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/admin'
+    | '/atualizacoes'
+    | '/auth'
+    | '/banidos'
+    | '/freefire'
+    | '/painel'
+    | '/planos'
+    | '/api/public/worker/tick'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/atualizacoes'
+    | '/auth'
+    | '/banidos'
+    | '/freefire'
+    | '/painel'
+    | '/planos'
+    | '/api/public/worker/tick'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
+  AtualizacoesRoute: typeof AtualizacoesRoute
+  AuthRoute: typeof AuthRoute
+  BanidosRoute: typeof BanidosRoute
+  FreefireRoute: typeof FreefireRoute
+  PainelRoute: typeof PainelRoute
+  PlanosRoute: typeof PlanosRoute
+  ApiPublicWorkerTickRoute: typeof ApiPublicWorkerTickRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +156,75 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/atualizacoes': {
+      id: '/atualizacoes'
+      path: '/atualizacoes'
+      fullPath: '/atualizacoes'
+      preLoaderRoute: typeof AtualizacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/banidos': {
+      id: '/banidos'
+      path: '/banidos'
+      fullPath: '/banidos'
+      preLoaderRoute: typeof BanidosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/freefire': {
+      id: '/freefire'
+      path: '/freefire'
+      fullPath: '/freefire'
+      preLoaderRoute: typeof FreefireRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/painel': {
+      id: '/painel'
+      path: '/painel'
+      fullPath: '/painel'
+      preLoaderRoute: typeof PainelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/planos': {
+      id: '/planos'
+      path: '/planos'
+      fullPath: '/planos'
+      preLoaderRoute: typeof PlanosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/worker/tick': {
+      id: '/api/public/worker/tick'
+      path: '/api/public/worker/tick'
+      fullPath: '/api/public/worker/tick'
+      preLoaderRoute: typeof ApiPublicWorkerTickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
+  AtualizacoesRoute: AtualizacoesRoute,
+  AuthRoute: AuthRoute,
+  BanidosRoute: BanidosRoute,
+  FreefireRoute: FreefireRoute,
+  PainelRoute: PainelRoute,
+  PlanosRoute: PlanosRoute,
+  ApiPublicWorkerTickRoute: ApiPublicWorkerTickRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

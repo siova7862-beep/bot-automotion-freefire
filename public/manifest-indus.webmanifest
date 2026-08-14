@@ -1,0 +1,14 @@
+{
+  "name": "Indus Painel",
+  "short_name": "Indus",
+  "description": "Painel Indus: conta, créditos e planos.",
+  "start_url": "/painel",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#1d7fe0",
+  "icons": [
+    { "src": "/icon-indus.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-indus.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

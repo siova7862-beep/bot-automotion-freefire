@@ -1,0 +1,19 @@
+{
+  "name": "Nexus — Visitas Free Fire",
+  "short_name": "Nexus",
+  "description": "Envie visitas reais para qualquer ID do Free Fire e acompanhe tudo em tempo real.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0b0f",
+  "theme_color": "#ff5a1f",
+  "icons": [
+    { "src": "/icon-freefire.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-freefire.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Enviar visitas", "url": "/freefire" },
+    { "name": "Atualizações", "url": "/atualizacoes" }
+  ]
+}

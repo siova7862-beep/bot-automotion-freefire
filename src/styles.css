@@ -142,3 +142,51 @@
     color: var(--color-foreground);
   }
 }
+
+/* ===== Temas por seção =====
+ * .theme-ff    -> área Free Fire (preto + laranja fogo)
+ * .theme-indus -> área Indus (azul aço, escuro)
+ */
+.theme-ff {
+  --background: oklch(0.16 0.02 40);
+  --foreground: oklch(0.97 0.01 60);
+  --card: oklch(0.21 0.03 40);
+  --card-foreground: oklch(0.97 0.01 60);
+  --popover: oklch(0.21 0.03 40);
+  --popover-foreground: oklch(0.97 0.01 60);
+  --primary: oklch(0.7 0.2 45);
+  --primary-foreground: oklch(0.16 0.02 40);
+  --secondary: oklch(0.28 0.04 45);
+  --secondary-foreground: oklch(0.97 0.01 60);
+  --muted: oklch(0.26 0.03 45);
+  --muted-foreground: oklch(0.73 0.03 60);
+  --accent: oklch(0.33 0.07 55);
+  --accent-foreground: oklch(0.97 0.01 60);
+  --destructive: oklch(0.62 0.23 25);
+  --destructive-foreground: oklch(0.98 0.01 60);
+  --border: oklch(0.8 0.12 55 / 22%);
+  --input: oklch(0.8 0.12 55 / 25%);
+  --ring: oklch(0.7 0.2 45);
+}
+
+.theme-indus {
+  --background: oklch(0.16 0.03 250);
+  --foreground: oklch(0.97 0.01 250);
+  --card: oklch(0.21 0.04 255);
+  --card-foreground: oklch(0.97 0.01 250);
+  --popover: oklch(0.21 0.04 255);
+  --popover-foreground: oklch(0.97 0.01 250);
+  --primary: oklch(0.65 0.16 250);
+  --primary-foreground: oklch(0.98 0.01 250);
+  --secondary: oklch(0.28 0.04 255);
+  --secondary-foreground: oklch(0.97 0.01 250);
+  --muted: oklch(0.26 0.03 255);
+  --muted-foreground: oklch(0.73 0.03 250);
+  --accent: oklch(0.32 0.06 250);
+  --accent-foreground: oklch(0.97 0.01 250);
+  --destructive: oklch(0.62 0.23 25);
+  --destructive-foreground: oklch(0.98 0.01 250);
+  --border: oklch(0.7 0.1 250 / 22%);
+  --input: oklch(0.7 0.1 250 / 25%);
+  --ring: oklch(0.65 0.16 250);
+}

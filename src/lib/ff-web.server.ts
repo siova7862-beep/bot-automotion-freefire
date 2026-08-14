@@ -1,0 +1,46 @@
+import { getRequestHeader, getRequestUrl } from "@tanstack/react-start/server";
+
+/** IP real de quem chamou o servidor. */
+export function clientIp(): string {
+  return (
+    getRequestHeader("cf-connecting-ip") ??
+    (getRequestHeader("x-forwarded-for") ?? "").split(",")[0]?.trim() ??
+    "0.0.0.0"
+  );
+}
+
+function origin(): string {
+  try {
+    return new URL(getRequestUrl()).origin;
+  } catch {
+    return "";
+  }
+}
+
+/** País informado pelo CDN. */
+export function clientCountry(): string {
+  return getRequestHeader("cf-ipcountry") ?? "--";
+}
+
+/** Dispara o worker de fundo (o cron reencaminha se falhar). */
+export async function kickWorker(jobId: string): Promise<void> {
+  const base = origin();
+  if (!base) return;
+  const key = process.env["WORKER_SECRET"] ?? "";
+  try {
+    await fetch(`${base}/api/public/worker/tick`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-worker-key": key },
+      body: JSON.stringify({ jobId, nowait: true }),
+    });
+  } catch {
+    /* ignorado: o cron reencaminha */
+  }
+}
+
+/** Garante que quem chamou é administrador. */
+export async function assertAdmin(context: { supabase: unknown; userId: string }): Promise<void> {
+  const rpc = (context.supabase as { rpc: (n: string, a: unknown) => Promise<{ data: unknown }> }).rpc;
+  const { data } = await rpc.call(context.supabase, "has_role", { _user_id: context.userId, _role: "admin" });
+  if (!data) throw new Error("Acesso restrito a administradores");
+}
