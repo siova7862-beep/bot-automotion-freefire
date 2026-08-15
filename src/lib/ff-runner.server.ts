@@ -348,16 +348,27 @@ export async function createJob(args: {
   if (ban.banned) return { ok: false as const, error: `Conta banida: ${ban.reason}`, jobId: null };
   if (settings.maintenanceEnabled) return { ok: false as const, error: "Sistema em manutenção", jobId: null };
 
-  const mode: JobMode = args.mode === "friend" ? "friend" : "visit";
-  const limit = mode === "friend" ? settings.maxFriendsPerJob : settings.maxVisitsPerJob;
-  const perCredit = mode === "friend" ? settings.friendsPerCredit : settings.visitsPerCredit;
+  const mode: JobMode =
+    args.mode === "friend" ? "friend" : args.mode === "guild" ? "guild" : "visit";
+  const limit =
+    mode === "friend"
+      ? settings.maxFriendsPerJob
+      : mode === "guild"
+        ? settings.maxGuildsPerJob
+        : settings.maxVisitsPerJob;
+  const perCredit =
+    mode === "friend"
+      ? settings.friendsPerCredit
+      : mode === "guild"
+        ? settings.guildsPerCredit
+        : settings.visitsPerCredit;
   const amount = Math.min(args.amount, limit);
   const needed = Math.ceil(amount / Math.max(1, perCredit));
   const threads = Math.min(settings.maxThreads, Math.max(1, args.threads ?? 1), amount);
 
   const table = tableFor(mode);
 
-  // Um envio por vez POR SERVIÇO: visitas e pedidos podem rodar em paralelo.
+  // Um envio por vez POR SERVIÇO: os três serviços podem rodar em paralelo.
   const { data: running } = await jobs(table)
     .select("id")
     .eq("user_id", args.userId)
@@ -366,9 +377,15 @@ export async function createJob(args: {
   if (running && running.length) {
     return {
       ok: false as const,
-      error: mode === "friend" ? "Você já tem um envio de pedidos rodando." : "Você já tem um envio de visitas rodando.",
+      error:
+        mode === "friend"
+          ? "Você já tem um envio de pedidos rodando."
+          : mode === "guild"
+            ? "Você já tem um envio de pedidos de guilda rodando."
+            : "Você já tem um envio de visitas rodando.",
       jobId: running[0]!.id as string,
     };
+
   }
 
   const paid = await spendCredits(args.userId, needed);
