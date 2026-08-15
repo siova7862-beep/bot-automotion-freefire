@@ -83,7 +83,7 @@ export const startVisitJob = createServerFn({ method: "POST" })
         amount: z.number().int().min(1).max(5000),
         region: z.string().min(2).max(10),
         threads: z.number().int().min(1).max(30).optional(),
-        mode: z.enum(["visit", "friend"]).optional(),
+        mode: z.enum(["visit", "friend", "guild"]).optional(),
       })
       .parse(input),
   )
