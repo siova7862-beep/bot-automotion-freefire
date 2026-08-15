@@ -209,10 +209,12 @@ function FreeFirePage() {
         .then((j) => {
           if (!alive || !j) return;
           setJob(j as Job);
-          if (j.player) setPlayer(j.player as Player);
+          if (j.player && j.mode !== "guild") setPlayer(j.player as Player);
+          if (j.mode === "guild" && j.clan) setClan(j.clan as Clan);
           if (j.status !== "running" && j.status !== "queued") {
             refreshWallet();
-            if (j.status === "done") toast.success(`${j.sent} ${isFriend ? "pedidos" : "visitas"} entregues`);
+            if (j.status === "done") toast.success(`${j.sent} ${unit} entregues`);
+
           }
         })
         .catch(() => undefined);
