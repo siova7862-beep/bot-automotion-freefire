@@ -648,7 +648,12 @@ async function finalizeJob(
   settings: AppSettings,
 ) {
   const perCredit =
-    info.mode === "friend" ? Math.max(1, settings.friendsPerCredit) : Math.max(1, settings.visitsPerCredit);
+    info.mode === "friend"
+      ? Math.max(1, settings.friendsPerCredit)
+      : info.mode === "guild"
+        ? Math.max(1, settings.guildsPerCredit)
+        : Math.max(1, settings.visitsPerCredit);
+
   const usedCredits = Math.ceil(Math.max(info.sent, 0) / perCredit);
   const giveBack = settings.autoRefund ? Math.max(0, info.creditsSpent - usedCredits) : 0;
   if (giveBack > 0) await refundCredits(info.userId, giveBack);
