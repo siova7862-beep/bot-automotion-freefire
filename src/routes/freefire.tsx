@@ -121,11 +121,13 @@ function FreeFirePage() {
   const net = useServerFn(getNetworkInfo);
 
   const [uid, setUid] = useState("");
-  const [mode, setMode] = useState<"visit" | "friend">("visit");
+  const [mode, setMode] = useState<Mode>("visit");
   const [amount, setAmount] = useState<number | null>(10);
   const [threads, setThreads] = useState(4);
   const [region, setRegion] = useState("BR");
   const [player, setPlayer] = useState<Player | null>(null);
+  const [clan, setClan] = useState<Clan | null>(null);
+
   const [busy, setBusy] = useState<"" | "lookup" | "send">("");
   const [job, setJob] = useState<Job | null>(null);
   const [balance, setBalance] = useState<{
