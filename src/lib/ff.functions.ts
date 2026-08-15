@@ -56,6 +56,23 @@ export const lookupPlayer = createServerFn({ method: "POST" })
     return runLookup(data.uid, data.region ?? "BR");
   });
 
+/** Consulta uma guilda pelo ID (nome, nível, membros). */
+export const lookupGuild = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({ clanId: z.string().regex(/^\d{6,15}$/), region: z.string().optional() }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { rateLimit, clientIp } = await import("./security.server");
+    const perUser = await rateLimit(`guild:user:${context.userId}`, 30, 60, 60);
+    if (!perUser.allowed) return { ok: false, error: "Muitas consultas seguidas. Aguarde um pouco.", clan: null };
+    const perIp = await rateLimit(`guild:ip:${clientIp()}`, 60, 60, 120);
+    if (!perIp.allowed) return { ok: false, error: "Muitas consultas deste IP. Aguarde um pouco.", clan: null };
+    const { runGuildLookup } = await import("./ff-runner.server");
+    return runGuildLookup(data.clanId, data.region ?? "BR");
+  });
+
+
 /** Cria um envio de visitas que roda no servidor (pode fechar o site). */
 export const startVisitJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
