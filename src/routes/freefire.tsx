@@ -257,7 +257,7 @@ function FreeFirePage() {
           : prev,
       );
     };
-    // o envio pode estar na tabela de visitas OU na de pedidos de amizade
+    // o envio pode estar na tabela de visitas, de pedidos de amizade OU de guilda
     const channel = supabase
       .channel(`job-${jobId}`)
       .on(
@@ -270,7 +270,13 @@ function FreeFirePage() {
         { event: "UPDATE", schema: "public", table: "friend_jobs", filter: `id=eq.${jobId}` },
         apply,
       )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "guild_jobs", filter: `id=eq.${jobId}` },
+        apply,
+      )
       .subscribe();
+
     return () => {
       supabase.removeChannel(channel);
     };
