@@ -451,7 +451,9 @@ function FreeFirePage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="region">
-                <Globe2 className="mr-1 inline h-3.5 w-3.5" /> {isFriend ? "Região das contas" : "Região dos visitantes"}
+                <Globe2 className="mr-1 inline h-3.5 w-3.5" />{" "}
+                {isGuild || isFriend ? "Região das contas" : "Região dos visitantes"}
+
               </Label>
               <select
                 id="region"
