@@ -694,6 +694,8 @@ export async function getJob(jobId: string, userId: string | null) {
     creditsSpent: data.credits_spent,
     lastError: data.last_error,
     player: data.player as unknown as PlayerInfo | null,
+    clan: (data.mode === "guild" ? data.player : null) as unknown as ClanInfo | null,
+
     createdAt: data.created_at,
     startedAt: data.started_at,
     finishedAt: data.finished_at,
