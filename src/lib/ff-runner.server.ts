@@ -64,6 +64,9 @@ export type AppSettings = {
   maxVisitsPerJob: number;
   friendsPerCredit: number;
   maxFriendsPerJob: number;
+  guildsPerCredit: number;
+  maxGuildsPerJob: number;
+
   nickMode: string;
   nickPrefix: string;
   defaultRegion: string;
