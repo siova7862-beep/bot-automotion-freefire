@@ -20,6 +20,9 @@ export const getPublicConfig = createServerFn({ method: "GET" }).handler(async (
     maxVisitsPerJob: s.maxVisitsPerJob,
     friendsPerCredit: s.friendsPerCredit,
     maxFriendsPerJob: s.maxFriendsPerJob,
+    guildsPerCredit: s.guildsPerCredit,
+    maxGuildsPerJob: s.maxGuildsPerJob,
+
     defaultRegion: s.defaultRegion,
     nickMode: s.nickMode,
     nickPrefix: s.nickPrefix,
