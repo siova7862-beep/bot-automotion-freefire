@@ -7,35 +7,47 @@ import {
   type Outbound,
 } from "./ff-proxy.server";
 import {
+  clanMainPageInfo,
   createBotSession,
   makeCtx,
+  parseClan,
   parsePlayer,
   personalShow,
   requestAddingFriend,
+  requestJoinClan,
   type BotCtx,
+  type ClanInfo,
   type FetchLike,
   type PlayerInfo,
 } from "./ff-core.server";
 
-/** Tipo de envio: visitas no perfil ou pedidos de amizade. */
-export type JobMode = "visit" | "friend";
+/** Tipo de envio: visitas no perfil, pedidos de amizade ou pedidos de guilda. */
+export type JobMode = "visit" | "friend" | "guild";
 
 /**
- * Cada serviço tem o SEU lugar: visitas ficam em `visit_jobs` e pedidos de
- * amizade em `friend_jobs`. Nada se mistura — nem contagem, nem histórico.
+ * Cada serviço tem o SEU lugar: visitas em `visit_jobs`, pedidos de amizade em
+ * `friend_jobs` e pedidos de guilda em `guild_jobs`. Nada se mistura — nem
+ * contagem, nem histórico, nem motor.
  */
-export type JobTable = "visit_jobs" | "friend_jobs";
-export const tableFor = (mode: JobMode): JobTable => (mode === "friend" ? "friend_jobs" : "visit_jobs");
-export const modeOf = (table: JobTable): JobMode => (table === "friend_jobs" ? "friend" : "visit");
+export type JobTable = "visit_jobs" | "friend_jobs" | "guild_jobs";
+export const ALL_JOB_TABLES: JobTable[] = ["visit_jobs", "friend_jobs", "guild_jobs"];
+export const tableFor = (mode: JobMode): JobTable =>
+  mode === "friend" ? "friend_jobs" : mode === "guild" ? "guild_jobs" : "visit_jobs";
+export const modeOf = (table: JobTable): JobMode =>
+  table === "friend_jobs" ? "friend" : table === "guild_jobs" ? "guild" : "visit";
 
-/** As duas tabelas têm exatamente as mesmas colunas. */
+/** As três tabelas têm exatamente as mesmas colunas. */
 const jobs = (table: JobTable) => supabaseAdmin.from(table as "visit_jobs");
 
-/** Descobre em qual tabela o envio está (visitas ou pedidos). */
+/** Descobre em qual tabela o envio está (visitas, pedidos ou guilda). */
 async function resolveTable(jobId: string): Promise<JobTable> {
-  const { data } = await supabaseAdmin.from("visit_jobs").select("id").eq("id", jobId).maybeSingle();
-  return data ? "visit_jobs" : "friend_jobs";
+  for (const table of ALL_JOB_TABLES) {
+    const { data } = await jobs(table).select("id").eq("id", jobId).maybeSingle();
+    if (data) return table;
+  }
+  return "visit_jobs";
 }
+
 
 
 
