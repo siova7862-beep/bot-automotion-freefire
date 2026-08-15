@@ -55,9 +55,23 @@ type Player = {
 
 type ThreadStat = { n: number; ip: string; sent: number; failed: number; rotations: number; status: string };
 
+type Clan = {
+  clanId: string;
+  name: string;
+  level: number;
+  members: number;
+  capacity: number;
+  region: string;
+  announcement: string;
+  leader: string;
+};
+
+type Mode = "visit" | "friend" | "guild";
+
 type Job = {
   id: string;
   uid: string;
+  mode?: Mode;
   requested: number;
   sent: number;
   failed: number;
@@ -72,7 +86,9 @@ type Job = {
   creditsSpent: number;
   lastError: string | null;
   player: Player | null;
+  clan?: Clan | null;
 };
+
 
 /** Barra que sobe suavemente (animação a cada frame) até o valor real. */
 function useSmooth(target: number) {
