@@ -145,10 +145,19 @@ function FreeFirePage() {
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const isFriend = mode === "friend";
-  const perCredit = isFriend
-    ? (config?.friendsPerCredit ?? 10)
-    : (balance?.visitsPerCredit ?? config?.visitsPerCredit ?? 10);
-  const maxPerJob = isFriend ? (config?.maxFriendsPerJob ?? 500) : (config?.maxVisitsPerJob ?? 500);
+  const isGuild = mode === "guild";
+  const unit = isGuild ? "pedidos de guilda" : isFriend ? "pedidos" : "visitas";
+  const perCredit = isGuild
+    ? (config?.guildsPerCredit ?? 10)
+    : isFriend
+      ? (config?.friendsPerCredit ?? 10)
+      : (balance?.visitsPerCredit ?? config?.visitsPerCredit ?? 10);
+  const maxPerJob = isGuild
+    ? (config?.maxGuildsPerJob ?? 500)
+    : isFriend
+      ? (config?.maxFriendsPerJob ?? 500)
+      : (config?.maxVisitsPerJob ?? 500);
+
   const maxThreads = Math.min(30, config?.maxThreads ?? 30);
   const safeAmount = Math.min(maxPerJob, Math.max(1, amount ?? 1));
 
