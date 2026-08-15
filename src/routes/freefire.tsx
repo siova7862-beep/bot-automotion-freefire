@@ -570,7 +570,27 @@ function FreeFirePage() {
           </div>
         )}
 
-        {player && (
+        {isGuild && clan && (
+          <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+            <div className="flex items-center gap-2">
+              <Shield className="h-5 w-5 text-primary" />
+              <h2 className="text-lg font-bold">{clan.name || "Guilda sem nome"}</h2>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+              <Stat label="ID da guilda" value={clan.clanId} />
+              <Stat label="Level" value={String(clan.level)} />
+              <Stat label="Membros" value={`${clan.members}/${clan.capacity || "—"}`} />
+              <Stat label="Líder" value={clan.leader || "—"} />
+              <Stat label="Região" value={clan.region || "—"} />
+            </div>
+            {clan.announcement && (
+              <p className="whitespace-pre-line text-sm text-muted-foreground">{clan.announcement}</p>
+            )}
+          </div>
+        )}
+
+        {!isGuild && player && (
+
           <div className="space-y-3 rounded-xl border border-border bg-card p-4">
             <div className="flex items-center gap-2">
               <Flame className="h-5 w-5 text-primary" />
