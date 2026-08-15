@@ -124,35 +124,42 @@ export const getJobStatus = createServerFn({ method: "POST" })
     return job;
   });
 
-/** Envios ativos do usuário (visitas e pedidos, cada um no seu lugar). */
+/** Envios ativos do usuário (visitas, pedidos e guilda — cada um no seu lugar). */
 export const getActiveJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { activeJobFor, getJob, listJobs } = await import("./ff-runner.server");
-    const [visitId, friendId] = await Promise.all([
+    const [visitId, friendId, guildId] = await Promise.all([
       activeJobFor(context.userId, "visit"),
       activeJobFor(context.userId, "friend"),
+      activeJobFor(context.userId, "guild"),
     ]);
-    const [activeVisit, activeFriend, visitHistory, friendHistory] = await Promise.all([
+    const [activeVisit, activeFriend, activeGuild, visitHistory, friendHistory, guildHistory] = await Promise.all([
       visitId ? getJob(visitId, context.userId) : null,
       friendId ? getJob(friendId, context.userId) : null,
+      guildId ? getJob(guildId, context.userId) : null,
       listJobs(context.userId, "visit"),
       listJobs(context.userId, "friend"),
+      listJobs(context.userId, "guild"),
     ]);
     const { kickWorker } = await import("./ff-web.server");
     if (visitId) await kickWorker(visitId);
     if (friendId) await kickWorker(friendId);
+    if (guildId) await kickWorker(guildId);
     return {
-      active: activeVisit ?? activeFriend,
+      active: activeVisit ?? activeFriend ?? activeGuild,
       activeVisit,
       activeFriend,
+      activeGuild,
       visitHistory,
       friendHistory,
-      history: [...visitHistory, ...friendHistory].sort((a, b) =>
+      guildHistory,
+      history: [...visitHistory, ...friendHistory, ...guildHistory].sort((a, b) =>
         String(b.created_at).localeCompare(String(a.created_at)),
       ),
     };
   });
+
 
 export const cancelVisitJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
