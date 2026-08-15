@@ -738,7 +738,7 @@ export async function listJobs(userId: string, mode: JobMode = "visit") {
   return data ?? [];
 }
 
-/** Reencaminha jobs parados dos DOIS serviços (cron + após cada tick). */
+/** Reencaminha jobs parados dos TRÊS serviços (cron + após cada tick). */
 export async function stalledJobs() {
   const cutoff = new Date(Date.now() - 45_000).toISOString();
   const pick = async (table: JobTable) => {
@@ -749,9 +749,10 @@ export async function stalledJobs() {
       .limit(10);
     return (data ?? []).map((d) => d.id as string);
   };
-  const [v, f] = await Promise.all([pick("visit_jobs"), pick("friend_jobs")]);
-  return [...v, ...f];
+  const lists = await Promise.all(ALL_JOB_TABLES.map((t) => pick(t)));
+  return lists.flat();
 }
+
 
 /** Diz se um envio deixou de dar sinal de vida (worker caiu). */
 export async function isStalled(jobId: string, seconds = 12) {
