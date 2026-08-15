@@ -114,6 +114,8 @@ function FreeFirePage() {
   const { config } = useSiteConfig();
   const wallet = useServerFn(getWallet);
   const lookup = useServerFn(lookupPlayer);
+  const guildLookup = useServerFn(lookupGuild);
+
   const start = useServerFn(startVisitJob);
   const status = useServerFn(getJobStatus);
   const active = useServerFn(getActiveJob);
