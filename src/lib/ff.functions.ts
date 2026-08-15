@@ -233,6 +233,9 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
         max_visits_per_job: z.number().int().min(1).max(10000).optional(),
         friends_per_credit: z.number().int().min(1).max(1000).optional(),
         max_friends_per_job: z.number().int().min(1).max(100000).optional(),
+        guilds_per_credit: z.number().int().min(1).max(1000).optional(),
+        max_guilds_per_job: z.number().int().min(1).max(100000).optional(),
+
         nick_mode: z.enum(["random", "prefix"]).optional(),
         nick_prefix: z.string().max(12).optional(),
         default_region: z.string().min(2).max(10).optional(),
