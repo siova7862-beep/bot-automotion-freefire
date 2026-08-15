@@ -790,7 +790,7 @@ export async function grantCredits(email: string, amount: number) {
 export async function setBan(userId: string, banned: boolean, reason: string, adminId: string) {
   if (banned) {
     await supabaseAdmin.from("bans").upsert({ user_id: userId, reason, banned_by: adminId });
-    for (const table of ["visit_jobs", "friend_jobs"] as JobTable[]) {
+    for (const table of ALL_JOB_TABLES) {
       await jobs(table)
         .update({ status: "canceled", updated_at: new Date().toISOString() })
         .eq("user_id", userId)
