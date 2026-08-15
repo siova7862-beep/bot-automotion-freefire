@@ -115,6 +115,11 @@ export async function loadSettings(): Promise<AppSettings> {
     maxVisitsPerJob: data.max_visits_per_job,
     friendsPerCredit: data.friends_per_credit ?? FALLBACK.friendsPerCredit,
     maxFriendsPerJob: data.max_friends_per_job ?? FALLBACK.maxFriendsPerJob,
+    guildsPerCredit:
+      (data as { guilds_per_credit?: number }).guilds_per_credit ?? FALLBACK.guildsPerCredit,
+    maxGuildsPerJob:
+      (data as { max_guilds_per_job?: number }).max_guilds_per_job ?? FALLBACK.maxGuildsPerJob,
+
     nickMode: data.nick_mode,
     nickPrefix: data.nick_prefix,
     defaultRegion: data.default_region,
