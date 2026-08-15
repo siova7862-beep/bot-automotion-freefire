@@ -395,36 +395,46 @@ function FreeFirePage() {
 
         <div className="space-y-3 rounded-xl border border-border bg-card p-4">
           <div className="space-y-1.5">
-            <Label htmlFor="uid">ID do jogador</Label>
+            <Label htmlFor="uid">{isGuild ? "ID da guilda" : "ID do jogador"}</Label>
             <Input
               id="uid"
               inputMode="numeric"
-              placeholder="Ex: 1234567890"
+              placeholder={isGuild ? "Ex: 2048779178" : "Ex: 1234567890"}
               value={uid}
               onChange={(e) => setUid(e.target.value.replace(/\D/g, ""))}
             />
+            {isGuild && (
+              <p className="text-xs text-muted-foreground">
+                Aqui não é o ID do jogador: cole o ID da GUILDA que vai receber os pedidos de entrada.
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
             <Label>Tipo de envio</Label>
-            <div className="grid grid-cols-2 gap-2">
-              {(["visit", "friend"] as const).map((m) => (
+            <div className="grid grid-cols-3 gap-2">
+              {(["visit", "friend", "guild"] as const).map((m) => (
                 <button
                   key={m}
                   type="button"
-                  onClick={() => setMode(m)}
+                  onClick={() => {
+                    setMode(m);
+                    setPlayer(null);
+                    setClan(null);
+                  }}
                   className={
-                    "h-9 rounded-md border text-sm font-medium transition-colors " +
+                    "h-9 rounded-md border px-2 text-xs font-medium transition-colors sm:text-sm " +
                     (mode === m
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-input bg-background hover:bg-accent")
                   }
                 >
-                  {m === "visit" ? "Visitas" : "Pedidos de amizade"}
+                  {m === "visit" ? "Visitas" : m === "friend" ? "Amizade" : "Guilda"}
                 </button>
               ))}
             </div>
           </div>
+
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
