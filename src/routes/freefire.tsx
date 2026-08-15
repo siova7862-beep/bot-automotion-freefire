@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Flame, Search, Send, Wifi, Coins, Loader2, Square, Globe2, Cpu, RotateCcw } from "lucide-react";
+import { Flame, Search, Send, Wifi, Coins, Loader2, Square, Globe2, Cpu, RotateCcw, Shield } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { SectionNav } from "@/components/SectionNav";
 import { SiteShell } from "@/components/SiteShell";
