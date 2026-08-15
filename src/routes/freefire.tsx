@@ -182,13 +182,17 @@ function FreeFirePage() {
     supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }).then(({ data }) => setIsAdmin(Boolean(data)));
     active({})
       .then((r) => {
-        if (r.active) {
-          setJob(r.active as Job);
-          setUid(r.active.uid);
-          if (r.active.player) setPlayer(r.active.player as Player);
+        const live = (r.activeVisit ?? r.activeFriend ?? r.activeGuild) as Job | null;
+        if (live) {
+          setJob(live);
+          setUid(live.uid);
+          if (live.mode) setMode(live.mode);
+          if (live.mode === "guild") setClan((live.clan ?? null) as Clan | null);
+          else if (live.player) setPlayer(live.player as Player);
         }
       })
       .catch(() => undefined);
+
   }, [user, refreshWallet, net, active]);
 
   // acompanhamento ao vivo (o envio roda no servidor mesmo com o site fechado)
