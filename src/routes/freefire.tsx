@@ -494,7 +494,8 @@ function FreeFirePage() {
 
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={doLookup} disabled={busy !== "" || running}>
-              <Search className="h-4 w-4" /> {busy === "lookup" ? "Buscando…" : "Ver estatísticas"}
+              <Search className="h-4 w-4" />{" "}
+              {busy === "lookup" ? "Buscando…" : isGuild ? "Ver guilda" : "Ver estatísticas"}
             </Button>
             {running ? (
               <Button variant="destructive" onClick={doCancel}>
@@ -502,9 +503,10 @@ function FreeFirePage() {
               </Button>
             ) : (
               <Button onClick={doSend} disabled={busy !== "" || balance?.banned}>
-                <Send className="h-4 w-4" /> {busy === "send" ? "Iniciando…" : isFriend ? "Enviar pedidos" : "Enviar visitas"}
+                <Send className="h-4 w-4" /> {busy === "send" ? "Iniciando…" : `Enviar ${unit}`}
               </Button>
             )}
+
           </div>
         </div>
 
