@@ -548,7 +548,7 @@ function FreeFirePage() {
                       <span className="text-muted-foreground">{t.status}</span>
                     </div>
                     <p className="text-muted-foreground">
-                      IP {t.ip} · {t.sent} {isFriend ? "pedidos" : "visitas"} · {t.failed} falhas · {t.rotations} trocas
+                      IP {t.ip} · {t.sent} {unit} · {t.failed} falhas · {t.rotations} trocas
                     </p>
                   </div>
                 ))}
@@ -557,9 +557,10 @@ function FreeFirePage() {
 
             {job.refundedVisits > 0 && job.status !== "running" && job.status !== "queued" && (
               <p className="text-xs text-primary">
-                Faltaram {job.refundedVisits} {isFriend ? "pedidos" : "visitas"} — devolvemos {job.refundedCredits} crédito(s) para você.
+                Faltaram {job.refundedVisits} {unit} — devolvemos {job.refundedCredits} crédito(s) para você.
               </p>
             )}
+
             {running && (
               <p className="text-xs text-muted-foreground">
                 Pode fechar o site: o envio continua no servidor e a contagem atualiza sozinha quando você voltar.
