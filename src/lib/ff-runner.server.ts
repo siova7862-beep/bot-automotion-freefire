@@ -679,7 +679,7 @@ export async function getJob(jobId: string, userId: string | null) {
   return {
     id: data.id,
     uid: data.target_uid,
-    mode: (data.mode === "friend" ? "friend" : "visit") as JobMode,
+    mode: (data.mode === "friend" ? "friend" : data.mode === "guild" ? "guild" : "visit") as JobMode,
     requested: data.requested,
     sent: data.sent,
     failed: data.failed,
