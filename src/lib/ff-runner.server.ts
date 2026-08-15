@@ -855,17 +855,23 @@ export async function adminStats() {
     };
   };
 
-  const [visits, friends] = await Promise.all([per("visit_jobs"), per("friend_jobs")]);
+  const [visits, friends, guilds] = await Promise.all([
+    per("visit_jobs"),
+    per("friend_jobs"),
+    per("guild_jobs"),
+  ]);
   return {
     users: users ?? 0,
     visits,
     friends,
-    // totais gerais (soma dos dois serviços)
-    jobs: visits.jobs + friends.jobs,
-    sent: visits.sent + friends.sent,
-    failed: visits.failed + friends.failed,
-    running: visits.running + friends.running,
+    guilds,
+    // totais gerais (soma dos três serviços)
+    jobs: visits.jobs + friends.jobs + guilds.jobs,
+    sent: visits.sent + friends.sent + guilds.sent,
+    failed: visits.failed + friends.failed + guilds.failed,
+    running: visits.running + friends.running + guilds.running,
   };
+
 }
 
 /* ------------------------------------------------------------------ */
