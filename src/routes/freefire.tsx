@@ -284,21 +284,29 @@ function FreeFirePage() {
 
   const doLookup = async () => {
     if (!/^\d{6,15}$/.test(uid)) {
-      toast.error("Digite um ID válido (só números)");
+      toast.error(isGuild ? "Digite um ID de guilda válido (só números)" : "Digite um ID válido (só números)");
       return;
     }
     setBusy("lookup");
     try {
-      const r = await lookup({ data: { uid, region } });
-      if (!r.ok || !r.player) throw new Error(r.error ?? "Perfil não encontrado");
-      setPlayer(r.player as Player);
-      toast.success("Perfil encontrado");
+      if (isGuild) {
+        const r = await guildLookup({ data: { clanId: uid, region } });
+        if (!r.ok || !r.clan) throw new Error(r.error ?? "Guilda não encontrada");
+        setClan(r.clan as Clan);
+        toast.success("Guilda encontrada");
+      } else {
+        const r = await lookup({ data: { uid, region } });
+        if (!r.ok || !r.player) throw new Error(r.error ?? "Perfil não encontrado");
+        setPlayer(r.player as Player);
+        toast.success("Perfil encontrado");
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erro ao buscar");
     } finally {
       setBusy("");
     }
   };
+
 
   const doSend = async () => {
     if (!/^\d{6,15}$/.test(uid)) {
