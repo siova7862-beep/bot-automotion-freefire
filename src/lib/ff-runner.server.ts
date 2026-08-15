@@ -88,6 +88,9 @@ const FALLBACK: AppSettings = {
   maxVisitsPerJob: 500,
   friendsPerCredit: 10,
   maxFriendsPerJob: 500,
+  guildsPerCredit: 10,
+  maxGuildsPerJob: 500,
+
   nickMode: "random",
   nickPrefix: "",
   defaultRegion: "BR",
