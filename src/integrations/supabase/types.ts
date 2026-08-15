@@ -19,6 +19,7 @@ export type Database = {
           auto_refund: boolean
           default_region: string
           friends_per_credit: number
+          guilds_per_credit: number
           id: number
           indus_theme: Json
           maintenance_enabled: boolean
@@ -26,6 +27,7 @@ export type Database = {
           maintenance_theme: Json
           maintenance_title: string
           max_friends_per_job: number
+          max_guilds_per_job: number
           max_threads: number
           max_visits_per_job: number
           nick_mode: string
@@ -41,6 +43,7 @@ export type Database = {
           auto_refund?: boolean
           default_region?: string
           friends_per_credit?: number
+          guilds_per_credit?: number
           id?: number
           indus_theme?: Json
           maintenance_enabled?: boolean
@@ -48,6 +51,7 @@ export type Database = {
           maintenance_theme?: Json
           maintenance_title?: string
           max_friends_per_job?: number
+          max_guilds_per_job?: number
           max_threads?: number
           max_visits_per_job?: number
           nick_mode?: string
@@ -63,6 +67,7 @@ export type Database = {
           auto_refund?: boolean
           default_region?: string
           friends_per_credit?: number
+          guilds_per_credit?: number
           id?: number
           indus_theme?: Json
           maintenance_enabled?: boolean
@@ -70,6 +75,7 @@ export type Database = {
           maintenance_theme?: Json
           maintenance_title?: string
           max_friends_per_job?: number
+          max_guilds_per_job?: number
           max_threads?: number
           max_visits_per_job?: number
           nick_mode?: string
@@ -168,6 +174,90 @@ export type Database = {
         Relationships: []
       }
       friend_jobs: {
+        Row: {
+          created_at: string
+          credits_spent: number
+          current_ip: string | null
+          failed: number
+          finished_at: string | null
+          id: string
+          ip_rotations: number
+          last_error: string | null
+          last_tick_at: string | null
+          mode: string
+          nick_prefix: string
+          player: Json | null
+          refunded_credits: number
+          refunded_visits: number
+          region: string
+          requested: number
+          sent: number
+          started_at: string | null
+          status: string
+          target_uid: string
+          thread_stats: Json
+          threads: number
+          updated_at: string
+          used_ip: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          credits_spent?: number
+          current_ip?: string | null
+          failed?: number
+          finished_at?: string | null
+          id?: string
+          ip_rotations?: number
+          last_error?: string | null
+          last_tick_at?: string | null
+          mode?: string
+          nick_prefix?: string
+          player?: Json | null
+          refunded_credits?: number
+          refunded_visits?: number
+          region?: string
+          requested: number
+          sent?: number
+          started_at?: string | null
+          status?: string
+          target_uid: string
+          thread_stats?: Json
+          threads?: number
+          updated_at?: string
+          used_ip?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          credits_spent?: number
+          current_ip?: string | null
+          failed?: number
+          finished_at?: string | null
+          id?: string
+          ip_rotations?: number
+          last_error?: string | null
+          last_tick_at?: string | null
+          mode?: string
+          nick_prefix?: string
+          player?: Json | null
+          refunded_credits?: number
+          refunded_visits?: number
+          region?: string
+          requested?: number
+          sent?: number
+          started_at?: string | null
+          status?: string
+          target_uid?: string
+          thread_stats?: Json
+          threads?: number
+          updated_at?: string
+          used_ip?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      guild_jobs: {
         Row: {
           created_at: string
           credits_spent: number
