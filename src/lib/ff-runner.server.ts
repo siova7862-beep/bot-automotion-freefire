@@ -473,7 +473,7 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
   let failed = job.failed;
   let claimed = job.sent; // vagas reservadas: garante a contagem exata
   let rotations = job.ip_rotations;
-  let player = job.player as unknown as PlayerInfo | null;
+  let player = job.player as unknown as PlayerInfo | ClanInfo | null;
   let lastError: string | null = job.last_error;
   let canceled = false;
 
