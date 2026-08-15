@@ -20,6 +20,9 @@ export const getPublicConfig = createServerFn({ method: "GET" }).handler(async (
     maxVisitsPerJob: s.maxVisitsPerJob,
     friendsPerCredit: s.friendsPerCredit,
     maxFriendsPerJob: s.maxFriendsPerJob,
+    guildsPerCredit: s.guildsPerCredit,
+    maxGuildsPerJob: s.maxGuildsPerJob,
+
     defaultRegion: s.defaultRegion,
     nickMode: s.nickMode,
     nickPrefix: s.nickPrefix,
@@ -56,6 +59,23 @@ export const lookupPlayer = createServerFn({ method: "POST" })
     return runLookup(data.uid, data.region ?? "BR");
   });
 
+/** Consulta uma guilda pelo ID (nome, nível, membros). */
+export const lookupGuild = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({ clanId: z.string().regex(/^\d{6,15}$/), region: z.string().optional() }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { rateLimit, clientIp } = await import("./security.server");
+    const perUser = await rateLimit(`guild:user:${context.userId}`, 30, 60, 60);
+    if (!perUser.allowed) return { ok: false, error: "Muitas consultas seguidas. Aguarde um pouco.", clan: null };
+    const perIp = await rateLimit(`guild:ip:${clientIp()}`, 60, 60, 120);
+    if (!perIp.allowed) return { ok: false, error: "Muitas consultas deste IP. Aguarde um pouco.", clan: null };
+    const { runGuildLookup } = await import("./ff-runner.server");
+    return runGuildLookup(data.clanId, data.region ?? "BR");
+  });
+
+
 /** Cria um envio de visitas que roda no servidor (pode fechar o site). */
 export const startVisitJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -66,7 +86,7 @@ export const startVisitJob = createServerFn({ method: "POST" })
         amount: z.number().int().min(1).max(5000),
         region: z.string().min(2).max(10),
         threads: z.number().int().min(1).max(30).optional(),
-        mode: z.enum(["visit", "friend"]).optional(),
+        mode: z.enum(["visit", "friend", "guild"]).optional(),
       })
       .parse(input),
   )
@@ -107,35 +127,42 @@ export const getJobStatus = createServerFn({ method: "POST" })
     return job;
   });
 
-/** Envios ativos do usuário (visitas e pedidos, cada um no seu lugar). */
+/** Envios ativos do usuário (visitas, pedidos e guilda — cada um no seu lugar). */
 export const getActiveJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { activeJobFor, getJob, listJobs } = await import("./ff-runner.server");
-    const [visitId, friendId] = await Promise.all([
+    const [visitId, friendId, guildId] = await Promise.all([
       activeJobFor(context.userId, "visit"),
       activeJobFor(context.userId, "friend"),
+      activeJobFor(context.userId, "guild"),
     ]);
-    const [activeVisit, activeFriend, visitHistory, friendHistory] = await Promise.all([
+    const [activeVisit, activeFriend, activeGuild, visitHistory, friendHistory, guildHistory] = await Promise.all([
       visitId ? getJob(visitId, context.userId) : null,
       friendId ? getJob(friendId, context.userId) : null,
+      guildId ? getJob(guildId, context.userId) : null,
       listJobs(context.userId, "visit"),
       listJobs(context.userId, "friend"),
+      listJobs(context.userId, "guild"),
     ]);
     const { kickWorker } = await import("./ff-web.server");
     if (visitId) await kickWorker(visitId);
     if (friendId) await kickWorker(friendId);
+    if (guildId) await kickWorker(guildId);
     return {
-      active: activeVisit ?? activeFriend,
+      active: activeVisit ?? activeFriend ?? activeGuild,
       activeVisit,
       activeFriend,
+      activeGuild,
       visitHistory,
       friendHistory,
-      history: [...visitHistory, ...friendHistory].sort((a, b) =>
+      guildHistory,
+      history: [...visitHistory, ...friendHistory, ...guildHistory].sort((a, b) =>
         String(b.created_at).localeCompare(String(a.created_at)),
       ),
     };
   });
+
 
 export const cancelVisitJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -206,6 +233,9 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
         max_visits_per_job: z.number().int().min(1).max(10000).optional(),
         friends_per_credit: z.number().int().min(1).max(1000).optional(),
         max_friends_per_job: z.number().int().min(1).max(100000).optional(),
+        guilds_per_credit: z.number().int().min(1).max(1000).optional(),
+        max_guilds_per_job: z.number().int().min(1).max(100000).optional(),
+
         nick_mode: z.enum(["random", "prefix"]).optional(),
         nick_prefix: z.string().max(12).optional(),
         default_region: z.string().min(2).max(10).optional(),

@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Flame, Search, Send, Wifi, Coins, Loader2, Square, Globe2, Cpu, RotateCcw } from "lucide-react";
+import { Flame, Search, Send, Wifi, Coins, Loader2, Square, Globe2, Cpu, RotateCcw, Shield } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { SectionNav } from "@/components/SectionNav";
 import { SiteShell } from "@/components/SiteShell";
@@ -16,12 +16,14 @@ import { useSiteConfig } from "@/lib/site-config";
 import {
   getWallet,
   lookupPlayer,
+  lookupGuild,
   startVisitJob,
   getJobStatus,
   getActiveJob,
   cancelVisitJob,
   getNetworkInfo,
 } from "@/lib/ff.functions";
+
 
 export const Route = createFileRoute("/freefire")({
   head: () => ({
@@ -53,9 +55,23 @@ type Player = {
 
 type ThreadStat = { n: number; ip: string; sent: number; failed: number; rotations: number; status: string };
 
+type Clan = {
+  clanId: string;
+  name: string;
+  level: number;
+  members: number;
+  capacity: number;
+  region: string;
+  announcement: string;
+  leader: string;
+};
+
+type Mode = "visit" | "friend" | "guild";
+
 type Job = {
   id: string;
   uid: string;
+  mode?: Mode;
   requested: number;
   sent: number;
   failed: number;
@@ -70,7 +86,9 @@ type Job = {
   creditsSpent: number;
   lastError: string | null;
   player: Player | null;
+  clan?: Clan | null;
 };
+
 
 /** Barra que sobe suavemente (animação a cada frame) até o valor real. */
 function useSmooth(target: number) {
@@ -96,6 +114,8 @@ function FreeFirePage() {
   const { config } = useSiteConfig();
   const wallet = useServerFn(getWallet);
   const lookup = useServerFn(lookupPlayer);
+  const guildLookup = useServerFn(lookupGuild);
+
   const start = useServerFn(startVisitJob);
   const status = useServerFn(getJobStatus);
   const active = useServerFn(getActiveJob);
@@ -103,11 +123,13 @@ function FreeFirePage() {
   const net = useServerFn(getNetworkInfo);
 
   const [uid, setUid] = useState("");
-  const [mode, setMode] = useState<"visit" | "friend">("visit");
+  const [mode, setMode] = useState<Mode>("visit");
   const [amount, setAmount] = useState<number | null>(10);
   const [threads, setThreads] = useState(4);
   const [region, setRegion] = useState("BR");
   const [player, setPlayer] = useState<Player | null>(null);
+  const [clan, setClan] = useState<Clan | null>(null);
+
   const [busy, setBusy] = useState<"" | "lookup" | "send">("");
   const [job, setJob] = useState<Job | null>(null);
   const [balance, setBalance] = useState<{
@@ -125,10 +147,19 @@ function FreeFirePage() {
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const isFriend = mode === "friend";
-  const perCredit = isFriend
-    ? (config?.friendsPerCredit ?? 10)
-    : (balance?.visitsPerCredit ?? config?.visitsPerCredit ?? 10);
-  const maxPerJob = isFriend ? (config?.maxFriendsPerJob ?? 500) : (config?.maxVisitsPerJob ?? 500);
+  const isGuild = mode === "guild";
+  const unit = isGuild ? "pedidos de guilda" : isFriend ? "pedidos" : "visitas";
+  const perCredit = isGuild
+    ? (config?.guildsPerCredit ?? 10)
+    : isFriend
+      ? (config?.friendsPerCredit ?? 10)
+      : (balance?.visitsPerCredit ?? config?.visitsPerCredit ?? 10);
+  const maxPerJob = isGuild
+    ? (config?.maxGuildsPerJob ?? 500)
+    : isFriend
+      ? (config?.maxFriendsPerJob ?? 500)
+      : (config?.maxVisitsPerJob ?? 500);
+
   const maxThreads = Math.min(30, config?.maxThreads ?? 30);
   const safeAmount = Math.min(maxPerJob, Math.max(1, amount ?? 1));
 
@@ -153,13 +184,17 @@ function FreeFirePage() {
     supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }).then(({ data }) => setIsAdmin(Boolean(data)));
     active({})
       .then((r) => {
-        if (r.active) {
-          setJob(r.active as Job);
-          setUid(r.active.uid);
-          if (r.active.player) setPlayer(r.active.player as Player);
+        const live = (r.activeVisit ?? r.activeFriend ?? r.activeGuild) as Job | null;
+        if (live) {
+          setJob(live);
+          setUid(live.uid);
+          if (live.mode) setMode(live.mode);
+          if (live.mode === "guild") setClan((live.clan ?? null) as Clan | null);
+          else if (live.player) setPlayer(live.player as Player);
         }
       })
       .catch(() => undefined);
+
   }, [user, refreshWallet, net, active]);
 
   // acompanhamento ao vivo (o envio roda no servidor mesmo com o site fechado)
@@ -176,10 +211,12 @@ function FreeFirePage() {
         .then((j) => {
           if (!alive || !j) return;
           setJob(j as Job);
-          if (j.player) setPlayer(j.player as Player);
+          if (j.player && j.mode !== "guild") setPlayer(j.player as Player);
+          if (j.mode === "guild" && j.clan) setClan(j.clan as Clan);
           if (j.status !== "running" && j.status !== "queued") {
             refreshWallet();
-            if (j.status === "done") toast.success(`${j.sent} ${isFriend ? "pedidos" : "visitas"} entregues`);
+            if (j.status === "done") toast.success(`${j.sent} ${unit} entregues`);
+
           }
         })
         .catch(() => undefined);
@@ -222,7 +259,7 @@ function FreeFirePage() {
           : prev,
       );
     };
-    // o envio pode estar na tabela de visitas OU na de pedidos de amizade
+    // o envio pode estar na tabela de visitas, de pedidos de amizade OU de guilda
     const channel = supabase
       .channel(`job-${jobId}`)
       .on(
@@ -235,7 +272,13 @@ function FreeFirePage() {
         { event: "UPDATE", schema: "public", table: "friend_jobs", filter: `id=eq.${jobId}` },
         apply,
       )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "guild_jobs", filter: `id=eq.${jobId}` },
+        apply,
+      )
       .subscribe();
+
     return () => {
       supabase.removeChannel(channel);
     };
@@ -243,21 +286,29 @@ function FreeFirePage() {
 
   const doLookup = async () => {
     if (!/^\d{6,15}$/.test(uid)) {
-      toast.error("Digite um ID válido (só números)");
+      toast.error(isGuild ? "Digite um ID de guilda válido (só números)" : "Digite um ID válido (só números)");
       return;
     }
     setBusy("lookup");
     try {
-      const r = await lookup({ data: { uid, region } });
-      if (!r.ok || !r.player) throw new Error(r.error ?? "Perfil não encontrado");
-      setPlayer(r.player as Player);
-      toast.success("Perfil encontrado");
+      if (isGuild) {
+        const r = await guildLookup({ data: { clanId: uid, region } });
+        if (!r.ok || !r.clan) throw new Error(r.error ?? "Guilda não encontrada");
+        setClan(r.clan as Clan);
+        toast.success("Guilda encontrada");
+      } else {
+        const r = await lookup({ data: { uid, region } });
+        if (!r.ok || !r.player) throw new Error(r.error ?? "Perfil não encontrado");
+        setPlayer(r.player as Player);
+        toast.success("Perfil encontrado");
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erro ao buscar");
     } finally {
       setBusy("");
     }
   };
+
 
   const doSend = async () => {
     if (!/^\d{6,15}$/.test(uid)) {
@@ -297,8 +348,14 @@ function FreeFirePage() {
         <div className="flex items-center gap-3">
           <img src="/icon-freefire.png" alt="Free Fire" width={48} height={48} className="h-12 w-12" loading="lazy" />
           <div>
-            <h1 className="text-2xl font-black">Visitas Free Fire</h1>
-            <p className="text-sm text-muted-foreground">1 crédito = {perCredit} {isFriend ? "pedidos de amizade" : "visitas reais"}.</p>
+            <h1 className="text-2xl font-black">
+              {isGuild ? "Pedidos de Guilda" : isFriend ? "Pedidos de Amizade" : "Visitas Free Fire"}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              1 crédito = {perCredit}{" "}
+              {isGuild ? "pedidos de entrada em guilda" : isFriend ? "pedidos de amizade" : "visitas reais"}.
+            </p>
+
           </div>
         </div>
 
@@ -338,40 +395,50 @@ function FreeFirePage() {
 
         <div className="space-y-3 rounded-xl border border-border bg-card p-4">
           <div className="space-y-1.5">
-            <Label htmlFor="uid">ID do jogador</Label>
+            <Label htmlFor="uid">{isGuild ? "ID da guilda" : "ID do jogador"}</Label>
             <Input
               id="uid"
               inputMode="numeric"
-              placeholder="Ex: 1234567890"
+              placeholder={isGuild ? "Ex: 2048779178" : "Ex: 1234567890"}
               value={uid}
               onChange={(e) => setUid(e.target.value.replace(/\D/g, ""))}
             />
+            {isGuild && (
+              <p className="text-xs text-muted-foreground">
+                Aqui não é o ID do jogador: cole o ID da GUILDA que vai receber os pedidos de entrada.
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
             <Label>Tipo de envio</Label>
-            <div className="grid grid-cols-2 gap-2">
-              {(["visit", "friend"] as const).map((m) => (
+            <div className="grid grid-cols-3 gap-2">
+              {(["visit", "friend", "guild"] as const).map((m) => (
                 <button
                   key={m}
                   type="button"
-                  onClick={() => setMode(m)}
+                  onClick={() => {
+                    setMode(m);
+                    setPlayer(null);
+                    setClan(null);
+                  }}
                   className={
-                    "h-9 rounded-md border text-sm font-medium transition-colors " +
+                    "h-9 rounded-md border px-2 text-xs font-medium transition-colors sm:text-sm " +
                     (mode === m
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-input bg-background hover:bg-accent")
                   }
                 >
-                  {m === "visit" ? "Visitas" : "Pedidos de amizade"}
+                  {m === "visit" ? "Visitas" : m === "friend" ? "Amizade" : "Guilda"}
                 </button>
               ))}
             </div>
           </div>
 
+
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="amount">{isFriend ? "Quantidade de pedidos" : "Quantidade de visitas"}</Label>
+              <Label htmlFor="amount">Quantidade de {unit}</Label>
               <NumberField
                 id="amount"
                 min={1}
@@ -384,7 +451,9 @@ function FreeFirePage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="region">
-                <Globe2 className="mr-1 inline h-3.5 w-3.5" /> {isFriend ? "Região das contas" : "Região dos visitantes"}
+                <Globe2 className="mr-1 inline h-3.5 w-3.5" />{" "}
+                {isGuild || isFriend ? "Região das contas" : "Região dos visitantes"}
+
               </Label>
               <select
                 id="region"
@@ -425,7 +494,8 @@ function FreeFirePage() {
 
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={doLookup} disabled={busy !== "" || running}>
-              <Search className="h-4 w-4" /> {busy === "lookup" ? "Buscando…" : "Ver estatísticas"}
+              <Search className="h-4 w-4" />{" "}
+              {busy === "lookup" ? "Buscando…" : isGuild ? "Ver guilda" : "Ver estatísticas"}
             </Button>
             {running ? (
               <Button variant="destructive" onClick={doCancel}>
@@ -433,9 +503,10 @@ function FreeFirePage() {
               </Button>
             ) : (
               <Button onClick={doSend} disabled={busy !== "" || balance?.banned}>
-                <Send className="h-4 w-4" /> {busy === "send" ? "Iniciando…" : isFriend ? "Enviar pedidos" : "Enviar visitas"}
+                <Send className="h-4 w-4" /> {busy === "send" ? "Iniciando…" : `Enviar ${unit}`}
               </Button>
             )}
+
           </div>
         </div>
 
@@ -477,7 +548,7 @@ function FreeFirePage() {
                       <span className="text-muted-foreground">{t.status}</span>
                     </div>
                     <p className="text-muted-foreground">
-                      IP {t.ip} · {t.sent} {isFriend ? "pedidos" : "visitas"} · {t.failed} falhas · {t.rotations} trocas
+                      IP {t.ip} · {t.sent} {unit} · {t.failed} falhas · {t.rotations} trocas
                     </p>
                   </div>
                 ))}
@@ -486,9 +557,10 @@ function FreeFirePage() {
 
             {job.refundedVisits > 0 && job.status !== "running" && job.status !== "queued" && (
               <p className="text-xs text-primary">
-                Faltaram {job.refundedVisits} {isFriend ? "pedidos" : "visitas"} — devolvemos {job.refundedCredits} crédito(s) para você.
+                Faltaram {job.refundedVisits} {unit} — devolvemos {job.refundedCredits} crédito(s) para você.
               </p>
             )}
+
             {running && (
               <p className="text-xs text-muted-foreground">
                 Pode fechar o site: o envio continua no servidor e a contagem atualiza sozinha quando você voltar.
@@ -498,7 +570,27 @@ function FreeFirePage() {
           </div>
         )}
 
-        {player && (
+        {isGuild && clan && (
+          <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+            <div className="flex items-center gap-2">
+              <Shield className="h-5 w-5 text-primary" />
+              <h2 className="text-lg font-bold">{clan.name || "Guilda sem nome"}</h2>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+              <Stat label="ID da guilda" value={clan.clanId} />
+              <Stat label="Level" value={String(clan.level)} />
+              <Stat label="Membros" value={`${clan.members}/${clan.capacity || "—"}`} />
+              <Stat label="Líder" value={clan.leader || "—"} />
+              <Stat label="Região" value={clan.region || "—"} />
+            </div>
+            {clan.announcement && (
+              <p className="whitespace-pre-line text-sm text-muted-foreground">{clan.announcement}</p>
+            )}
+          </div>
+        )}
+
+        {!isGuild && player && (
+
           <div className="space-y-3 rounded-xl border border-border bg-card p-4">
             <div className="flex items-center gap-2">
               <Flame className="h-5 w-5 text-primary" />

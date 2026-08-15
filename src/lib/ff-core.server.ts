@@ -444,6 +444,66 @@ export async function getFriendList(session: FFSession, ctx: BotCtx) {
   return { ok: true as const, status: r.status, error: null, data: buf.length ? decodeProto(buf) : {} };
 }
 
+/* ------------------------------------------------------------------ */
+/* Guilda (porte fiel da captura "entrar em guildas")                  */
+/* ------------------------------------------------------------------ */
+
+const CLAN_JOIN_ENDPOINT = "RequestJoinClan";
+const CLAN_INFO_ENDPOINT = "GetClanMainPageInfo";
+
+/** protobuf { 1: clan_id } — igual à captura do jogo. */
+export function joinClanBody(clanId: string | number): Buffer {
+  return fieldVarint(1, Number(clanId));
+}
+
+/** Envia UM pedido de entrada na guilda informada. */
+export async function requestJoinClan(clanId: string | number, session: FFSession, ctx: BotCtx) {
+  const r = await postGame(clientHost(session), CLAN_JOIN_ENDPOINT, joinClanBody(clanId), session.jwt, ctx);
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (!r.ok) return { ok: false as const, status: r.status, error: buf.toString().slice(0, 160), data: null };
+  return { ok: true as const, status: r.status, error: null, data: buf.length ? decodeProto(buf) : {} };
+}
+
+/** Página principal da guilda: protobuf { 1: clan_id, 2: 1 }. */
+export async function clanMainPageInfo(clanId: string | number, session: FFSession, ctx: BotCtx) {
+  const body = Buffer.concat([fieldVarint(1, Number(clanId)), fieldVarint(2, 1)]);
+  const r = await postGame(clientHost(session), CLAN_INFO_ENDPOINT, body, session.jwt, ctx);
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (!r.ok) return { ok: false as const, status: r.status, error: buf.toString().slice(0, 160), data: null };
+  if (!buf.length) return { ok: false as const, status: r.status, error: "Guilda não encontrada", data: null };
+  return { ok: true as const, status: r.status, error: null, data: decodeProto(buf) };
+}
+
+export type ClanInfo = {
+  clanId: string;
+  name: string;
+  level: number;
+  members: number;
+  capacity: number;
+  region: string;
+  announcement: string;
+  leader: string;
+};
+
+/** Extrai os campos bonitos do GetClanMainPageInfo. */
+export function parseClan(data: ProtoDict, clanId: string): ClanInfo {
+  const c = (data[1] ?? {}) as ProtoDict;
+  const num = (v: ProtoValue | undefined) => (typeof v === "number" ? v : Number(v ?? 0) || 0);
+  const str = (v: ProtoValue | undefined) => (typeof v === "string" ? v : "");
+  return {
+    clanId,
+    name: str(c[2]),
+    level: num(c[3]),
+    members: num(c[7]),
+    capacity: num(c[6]),
+    region: str(c[13]),
+    announcement: str(c[11]),
+    leader: str(c[12]),
+  };
+}
+
+
+
 
 
 /** Cria uma conta guest completa e loga (cada conta = um visitante único). */

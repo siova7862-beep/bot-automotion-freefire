@@ -7,35 +7,47 @@ import {
   type Outbound,
 } from "./ff-proxy.server";
 import {
+  clanMainPageInfo,
   createBotSession,
   makeCtx,
+  parseClan,
   parsePlayer,
   personalShow,
   requestAddingFriend,
+  requestJoinClan,
   type BotCtx,
+  type ClanInfo,
   type FetchLike,
   type PlayerInfo,
 } from "./ff-core.server";
 
-/** Tipo de envio: visitas no perfil ou pedidos de amizade. */
-export type JobMode = "visit" | "friend";
+/** Tipo de envio: visitas no perfil, pedidos de amizade ou pedidos de guilda. */
+export type JobMode = "visit" | "friend" | "guild";
 
 /**
- * Cada serviço tem o SEU lugar: visitas ficam em `visit_jobs` e pedidos de
- * amizade em `friend_jobs`. Nada se mistura — nem contagem, nem histórico.
+ * Cada serviço tem o SEU lugar: visitas em `visit_jobs`, pedidos de amizade em
+ * `friend_jobs` e pedidos de guilda em `guild_jobs`. Nada se mistura — nem
+ * contagem, nem histórico, nem motor.
  */
-export type JobTable = "visit_jobs" | "friend_jobs";
-export const tableFor = (mode: JobMode): JobTable => (mode === "friend" ? "friend_jobs" : "visit_jobs");
-export const modeOf = (table: JobTable): JobMode => (table === "friend_jobs" ? "friend" : "visit");
+export type JobTable = "visit_jobs" | "friend_jobs" | "guild_jobs";
+export const ALL_JOB_TABLES: JobTable[] = ["visit_jobs", "friend_jobs", "guild_jobs"];
+export const tableFor = (mode: JobMode): JobTable =>
+  mode === "friend" ? "friend_jobs" : mode === "guild" ? "guild_jobs" : "visit_jobs";
+export const modeOf = (table: JobTable): JobMode =>
+  table === "friend_jobs" ? "friend" : table === "guild_jobs" ? "guild" : "visit";
 
-/** As duas tabelas têm exatamente as mesmas colunas. */
+/** As três tabelas têm exatamente as mesmas colunas. */
 const jobs = (table: JobTable) => supabaseAdmin.from(table as "visit_jobs");
 
-/** Descobre em qual tabela o envio está (visitas ou pedidos). */
+/** Descobre em qual tabela o envio está (visitas, pedidos ou guilda). */
 async function resolveTable(jobId: string): Promise<JobTable> {
-  const { data } = await supabaseAdmin.from("visit_jobs").select("id").eq("id", jobId).maybeSingle();
-  return data ? "visit_jobs" : "friend_jobs";
+  for (const table of ALL_JOB_TABLES) {
+    const { data } = await jobs(table).select("id").eq("id", jobId).maybeSingle();
+    if (data) return table;
+  }
+  return "visit_jobs";
 }
+
 
 
 
@@ -52,6 +64,9 @@ export type AppSettings = {
   maxVisitsPerJob: number;
   friendsPerCredit: number;
   maxFriendsPerJob: number;
+  guildsPerCredit: number;
+  maxGuildsPerJob: number;
+
   nickMode: string;
   nickPrefix: string;
   defaultRegion: string;
@@ -73,6 +88,9 @@ const FALLBACK: AppSettings = {
   maxVisitsPerJob: 500,
   friendsPerCredit: 10,
   maxFriendsPerJob: 500,
+  guildsPerCredit: 10,
+  maxGuildsPerJob: 500,
+
   nickMode: "random",
   nickPrefix: "",
   defaultRegion: "BR",
@@ -97,6 +115,11 @@ export async function loadSettings(): Promise<AppSettings> {
     maxVisitsPerJob: data.max_visits_per_job,
     friendsPerCredit: data.friends_per_credit ?? FALLBACK.friendsPerCredit,
     maxFriendsPerJob: data.max_friends_per_job ?? FALLBACK.maxFriendsPerJob,
+    guildsPerCredit:
+      (data as { guilds_per_credit?: number }).guilds_per_credit ?? FALLBACK.guildsPerCredit,
+    maxGuildsPerJob:
+      (data as { max_guilds_per_job?: number }).max_guilds_per_job ?? FALLBACK.maxGuildsPerJob,
+
     nickMode: data.nick_mode,
     nickPrefix: data.nick_prefix,
     defaultRegion: data.default_region,
@@ -283,6 +306,31 @@ export async function runLookup(uid: string, region: string) {
   return { ok: false as const, error: lastError, player: null as PlayerInfo | null, ipLabel: "" };
 }
 
+/** Consulta uma GUILDA pelo ID (nome, nível, membros...). */
+export async function runGuildLookup(clanId: string, region: string) {
+  const settings = await loadSettings();
+  let lastError = "Não foi possível abrir a guilda";
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const out = await takeOutbound(region || settings.defaultRegion);
+    const ctx = ctxFor(region || settings.defaultRegion, settings, out);
+    try {
+      const session = await createBotSession(ctx);
+      const res = await clanMainPageInfo(clanId, session, ctx);
+      if (res.ok && res.data) {
+        void reportOutbound(out, true);
+        return { ok: true as const, error: null, clan: parseClan(res.data, clanId), ipLabel: out.ip };
+      }
+      void reportOutbound(out, false);
+      lastError = res.error ?? lastError;
+    } catch (e) {
+      void reportOutbound(out, false);
+      lastError = e instanceof Error ? e.message : String(e);
+    }
+  }
+  return { ok: false as const, error: lastError, clan: null as ClanInfo | null, ipLabel: "" };
+}
+
+
 /* ------------------------------------------------------------------ */
 /* Jobs em segundo plano                                               */
 /* ------------------------------------------------------------------ */
@@ -300,16 +348,27 @@ export async function createJob(args: {
   if (ban.banned) return { ok: false as const, error: `Conta banida: ${ban.reason}`, jobId: null };
   if (settings.maintenanceEnabled) return { ok: false as const, error: "Sistema em manutenção", jobId: null };
 
-  const mode: JobMode = args.mode === "friend" ? "friend" : "visit";
-  const limit = mode === "friend" ? settings.maxFriendsPerJob : settings.maxVisitsPerJob;
-  const perCredit = mode === "friend" ? settings.friendsPerCredit : settings.visitsPerCredit;
+  const mode: JobMode =
+    args.mode === "friend" ? "friend" : args.mode === "guild" ? "guild" : "visit";
+  const limit =
+    mode === "friend"
+      ? settings.maxFriendsPerJob
+      : mode === "guild"
+        ? settings.maxGuildsPerJob
+        : settings.maxVisitsPerJob;
+  const perCredit =
+    mode === "friend"
+      ? settings.friendsPerCredit
+      : mode === "guild"
+        ? settings.guildsPerCredit
+        : settings.visitsPerCredit;
   const amount = Math.min(args.amount, limit);
   const needed = Math.ceil(amount / Math.max(1, perCredit));
   const threads = Math.min(settings.maxThreads, Math.max(1, args.threads ?? 1), amount);
 
   const table = tableFor(mode);
 
-  // Um envio por vez POR SERVIÇO: visitas e pedidos podem rodar em paralelo.
+  // Um envio por vez POR SERVIÇO: os três serviços podem rodar em paralelo.
   const { data: running } = await jobs(table)
     .select("id")
     .eq("user_id", args.userId)
@@ -318,9 +377,15 @@ export async function createJob(args: {
   if (running && running.length) {
     return {
       ok: false as const,
-      error: mode === "friend" ? "Você já tem um envio de pedidos rodando." : "Você já tem um envio de visitas rodando.",
+      error:
+        mode === "friend"
+          ? "Você já tem um envio de pedidos rodando."
+          : mode === "guild"
+            ? "Você já tem um envio de pedidos de guilda rodando."
+            : "Você já tem um envio de visitas rodando.",
       jobId: running[0]!.id as string,
     };
+
   }
 
   const paid = await spendCredits(args.userId, needed);
@@ -408,7 +473,7 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
   let failed = job.failed;
   let claimed = job.sent; // vagas reservadas: garante a contagem exata
   let rotations = job.ip_rotations;
-  let player = job.player as unknown as PlayerInfo | null;
+  let player = job.player as unknown as PlayerInfo | ClanInfo | null;
   let lastError: string | null = job.last_error;
   let canceled = false;
 
@@ -476,7 +541,20 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
       try {
         const ctx = ctxFor(job.region, settings, out);
         const session = await createBotSession(ctx);
-        if (mode === "friend") {
+        if (mode === "guild") {
+          // pedido de guilda: protobuf { 1: clan_id } (igual à captura RequestJoinClan)
+          const res = await requestJoinClan(job.target_uid, session, ctx);
+          if (res.ok) {
+            ok = true;
+            lastError = null;
+            if (!player) {
+              const info = await clanMainPageInfo(job.target_uid, session, ctx).catch(() => null);
+              if (info?.ok && info.data) player = parseClan(info.data, job.target_uid);
+            }
+          } else {
+            lastError = `HTTP ${res.status}: ${res.error ?? "falha"}`;
+          }
+        } else if (mode === "friend") {
           // pedido de amizade: protobuf { 1: self, 2: alvo, 3: 11 } (igual à captura)
           const res = await requestAddingFriend(job.target_uid, session, ctx);
           if (res.ok) {
@@ -499,6 +577,7 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
             lastError = `HTTP ${res.status}: ${res.error ?? "falha"}`;
           }
         }
+
       } catch (e) {
         lastError = e instanceof Error ? e.message : String(e);
       }
@@ -569,7 +648,12 @@ async function finalizeJob(
   settings: AppSettings,
 ) {
   const perCredit =
-    info.mode === "friend" ? Math.max(1, settings.friendsPerCredit) : Math.max(1, settings.visitsPerCredit);
+    info.mode === "friend"
+      ? Math.max(1, settings.friendsPerCredit)
+      : info.mode === "guild"
+        ? Math.max(1, settings.guildsPerCredit)
+        : Math.max(1, settings.visitsPerCredit);
+
   const usedCredits = Math.ceil(Math.max(info.sent, 0) / perCredit);
   const giveBack = settings.autoRefund ? Math.max(0, info.creditsSpent - usedCredits) : 0;
   if (giveBack > 0) await refundCredits(info.userId, giveBack);
@@ -595,7 +679,7 @@ export async function getJob(jobId: string, userId: string | null) {
   return {
     id: data.id,
     uid: data.target_uid,
-    mode: (data.mode === "friend" ? "friend" : "visit") as JobMode,
+    mode: (data.mode === "friend" ? "friend" : data.mode === "guild" ? "guild" : "visit") as JobMode,
     requested: data.requested,
     sent: data.sent,
     failed: data.failed,
@@ -610,6 +694,8 @@ export async function getJob(jobId: string, userId: string | null) {
     creditsSpent: data.credits_spent,
     lastError: data.last_error,
     player: data.player as unknown as PlayerInfo | null,
+    clan: (data.mode === "guild" ? data.player : null) as unknown as ClanInfo | null,
+
     createdAt: data.created_at,
     startedAt: data.started_at,
     finishedAt: data.finished_at,
@@ -652,7 +738,7 @@ export async function listJobs(userId: string, mode: JobMode = "visit") {
   return data ?? [];
 }
 
-/** Reencaminha jobs parados dos DOIS serviços (cron + após cada tick). */
+/** Reencaminha jobs parados dos TRÊS serviços (cron + após cada tick). */
 export async function stalledJobs() {
   const cutoff = new Date(Date.now() - 45_000).toISOString();
   const pick = async (table: JobTable) => {
@@ -663,9 +749,10 @@ export async function stalledJobs() {
       .limit(10);
     return (data ?? []).map((d) => d.id as string);
   };
-  const [v, f] = await Promise.all([pick("visit_jobs"), pick("friend_jobs")]);
-  return [...v, ...f];
+  const lists = await Promise.all(ALL_JOB_TABLES.map((t) => pick(t)));
+  return lists.flat();
 }
+
 
 /** Diz se um envio deixou de dar sinal de vida (worker caiu). */
 export async function isStalled(jobId: string, seconds = 12) {
@@ -703,7 +790,7 @@ export async function grantCredits(email: string, amount: number) {
 export async function setBan(userId: string, banned: boolean, reason: string, adminId: string) {
   if (banned) {
     await supabaseAdmin.from("bans").upsert({ user_id: userId, reason, banned_by: adminId });
-    for (const table of ["visit_jobs", "friend_jobs"] as JobTable[]) {
+    for (const table of ALL_JOB_TABLES) {
       await jobs(table)
         .update({ status: "canceled", updated_at: new Date().toISOString() })
         .eq("user_id", userId)
@@ -768,17 +855,23 @@ export async function adminStats() {
     };
   };
 
-  const [visits, friends] = await Promise.all([per("visit_jobs"), per("friend_jobs")]);
+  const [visits, friends, guilds] = await Promise.all([
+    per("visit_jobs"),
+    per("friend_jobs"),
+    per("guild_jobs"),
+  ]);
   return {
     users: users ?? 0,
     visits,
     friends,
-    // totais gerais (soma dos dois serviços)
-    jobs: visits.jobs + friends.jobs,
-    sent: visits.sent + friends.sent,
-    failed: visits.failed + friends.failed,
-    running: visits.running + friends.running,
+    guilds,
+    // totais gerais (soma dos três serviços)
+    jobs: visits.jobs + friends.jobs + guilds.jobs,
+    sent: visits.sent + friends.sent + guilds.sent,
+    failed: visits.failed + friends.failed + guilds.failed,
+    running: visits.running + friends.running + guilds.running,
   };
+
 }
 
 /* ------------------------------------------------------------------ */
