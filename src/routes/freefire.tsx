@@ -348,8 +348,14 @@ function FreeFirePage() {
         <div className="flex items-center gap-3">
           <img src="/icon-freefire.png" alt="Free Fire" width={48} height={48} className="h-12 w-12" loading="lazy" />
           <div>
-            <h1 className="text-2xl font-black">Visitas Free Fire</h1>
-            <p className="text-sm text-muted-foreground">1 crédito = {perCredit} {isFriend ? "pedidos de amizade" : "visitas reais"}.</p>
+            <h1 className="text-2xl font-black">
+              {isGuild ? "Pedidos de Guilda" : isFriend ? "Pedidos de Amizade" : "Visitas Free Fire"}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              1 crédito = {perCredit}{" "}
+              {isGuild ? "pedidos de entrada em guilda" : isFriend ? "pedidos de amizade" : "visitas reais"}.
+            </p>
+
           </div>
         </div>
 
