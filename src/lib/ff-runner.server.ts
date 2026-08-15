@@ -306,6 +306,31 @@ export async function runLookup(uid: string, region: string) {
   return { ok: false as const, error: lastError, player: null as PlayerInfo | null, ipLabel: "" };
 }
 
+/** Consulta uma GUILDA pelo ID (nome, nível, membros...). */
+export async function runGuildLookup(clanId: string, region: string) {
+  const settings = await loadSettings();
+  let lastError = "Não foi possível abrir a guilda";
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const out = await takeOutbound(region || settings.defaultRegion);
+    const ctx = ctxFor(region || settings.defaultRegion, settings, out);
+    try {
+      const session = await createBotSession(ctx);
+      const res = await clanMainPageInfo(clanId, session, ctx);
+      if (res.ok && res.data) {
+        void reportOutbound(out, true);
+        return { ok: true as const, error: null, clan: parseClan(res.data, clanId), ipLabel: out.ip };
+      }
+      void reportOutbound(out, false);
+      lastError = res.error ?? lastError;
+    } catch (e) {
+      void reportOutbound(out, false);
+      lastError = e instanceof Error ? e.message : String(e);
+    }
+  }
+  return { ok: false as const, error: lastError, clan: null as ClanInfo | null, ipLabel: "" };
+}
+
+
 /* ------------------------------------------------------------------ */
 /* Jobs em segundo plano                                               */
 /* ------------------------------------------------------------------ */
