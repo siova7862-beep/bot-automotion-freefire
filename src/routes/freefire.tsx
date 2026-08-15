@@ -438,7 +438,7 @@ function FreeFirePage() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="amount">{isFriend ? "Quantidade de pedidos" : "Quantidade de visitas"}</Label>
+              <Label htmlFor="amount">Quantidade de {unit}</Label>
               <NumberField
                 id="amount"
                 min={1}
