@@ -541,7 +541,20 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
       try {
         const ctx = ctxFor(job.region, settings, out);
         const session = await createBotSession(ctx);
-        if (mode === "friend") {
+        if (mode === "guild") {
+          // pedido de guilda: protobuf { 1: clan_id } (igual à captura RequestJoinClan)
+          const res = await requestJoinClan(job.target_uid, session, ctx);
+          if (res.ok) {
+            ok = true;
+            lastError = null;
+            if (!player) {
+              const info = await clanMainPageInfo(job.target_uid, session, ctx).catch(() => null);
+              if (info?.ok && info.data) player = parseClan(info.data, job.target_uid);
+            }
+          } else {
+            lastError = `HTTP ${res.status}: ${res.error ?? "falha"}`;
+          }
+        } else if (mode === "friend") {
           // pedido de amizade: protobuf { 1: self, 2: alvo, 3: 11 } (igual à captura)
           const res = await requestAddingFriend(job.target_uid, session, ctx);
           if (res.ok) {
@@ -564,6 +577,7 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
             lastError = `HTTP ${res.status}: ${res.error ?? "falha"}`;
           }
         }
+
       } catch (e) {
         lastError = e instanceof Error ? e.message : String(e);
       }
