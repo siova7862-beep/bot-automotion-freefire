@@ -262,6 +262,17 @@ function AdminPage() {
                   <Card title="Rodando" value={stats.friends.running} />
                 </div>
               </div>
+              <div className="rounded-xl border border-border bg-card p-4">
+                <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-muted-foreground">
+                  Pedidos de guilda
+                </h2>
+                <div className="grid grid-cols-2 gap-3">
+                  <Card title="Envios" value={stats.guilds.jobs} />
+                  <Card title="Pedidos enviados" value={stats.guilds.sent} />
+                  <Card title="Falhas" value={stats.guilds.failed} />
+                  <Card title="Rodando" value={stats.guilds.running} />
+                </div>
+              </div>
             </div>
           </div>
         )}
