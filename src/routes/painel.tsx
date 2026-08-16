@@ -40,6 +40,7 @@ function PainelPage() {
   const [ip, setIp] = useState<{ clientIp: string; serverIp: string; country: string } | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [friendJobs, setFriendJobs] = useState<Job[]>([]);
+  const [guildJobs, setGuildJobs] = useState<Job[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
