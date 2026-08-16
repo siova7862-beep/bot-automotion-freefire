@@ -25,16 +25,19 @@ export function clientCountry(): string {
 /** Dispara o worker de fundo (o cron reencaminha se falhar). */
 export async function kickWorker(jobId: string): Promise<void> {
   const base = origin();
-  if (!base) return;
+  if (!base) throw new Error("Não foi possível iniciar o processador");
   const key = process.env["WORKER_SECRET"] ?? "";
+  if (!key) throw new Error("Processador não configurado");
   try {
-    await fetch(`${base}/api/public/worker/tick`, {
+    const response = await fetch(`${base}/api/public/worker/tick`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-worker-key": key },
       body: JSON.stringify({ jobId, nowait: true }),
     });
-  } catch {
-    /* ignorado: o cron reencaminha */
+    if (!response.ok) throw new Error(`Processador respondeu HTTP ${response.status}`);
+  } catch (error) {
+    console.error("Falha ao iniciar worker", { jobId, error });
+    throw error;
   }
 }
 
