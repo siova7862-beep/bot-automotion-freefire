@@ -40,6 +40,7 @@ function PainelPage() {
   const [ip, setIp] = useState<{ clientIp: string; serverIp: string; country: string } | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [friendJobs, setFriendJobs] = useState<Job[]>([]);
+  const [guildJobs, setGuildJobs] = useState<Job[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
@@ -64,6 +65,12 @@ function PainelPage() {
       .order("created_at", { ascending: false })
       .limit(20)
       .then(({ data }) => setFriendJobs((data ?? []) as Job[]));
+    supabase
+      .from("guild_jobs")
+      .select(cols)
+      .order("created_at", { ascending: false })
+      .limit(20)
+      .then(({ data }) => setGuildJobs((data ?? []) as Job[]));
   }, [user, wallet, net]);
 
   return (
@@ -103,6 +110,7 @@ function PainelPage() {
 
         <JobHistory title="Histórico de visitas" unit="visitas" items={jobs} />
         <JobHistory title="Histórico de pedidos de amizade" unit="pedidos" items={friendJobs} />
+        <JobHistory title="Histórico de pedidos de guilda" unit="pedidos" items={guildJobs} />
       </main>
     </SiteShell>
   );

@@ -96,6 +96,7 @@ function AdminPage() {
     running: number;
     visits: { jobs: number; sent: number; failed: number; running: number };
     friends: { jobs: number; sent: number; failed: number; running: number };
+    guilds: { jobs: number; sent: number; failed: number; running: number };
   } | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [email, setEmail] = useState("");
@@ -261,6 +262,17 @@ function AdminPage() {
                   <Card title="Rodando" value={stats.friends.running} />
                 </div>
               </div>
+              <div className="rounded-xl border border-border bg-card p-4">
+                <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-muted-foreground">
+                  Pedidos de guilda
+                </h2>
+                <div className="grid grid-cols-2 gap-3">
+                  <Card title="Envios" value={stats.guilds.jobs} />
+                  <Card title="Pedidos enviados" value={stats.guilds.sent} />
+                  <Card title="Falhas" value={stats.guilds.failed} />
+                  <Card title="Rodando" value={stats.guilds.running} />
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -357,6 +369,24 @@ function AdminPage() {
                     value={settings.maxFriendsPerJob}
                     onChange={(v) => setSettings({ ...settings, maxFriendsPerJob: v ?? 1 })}
                     onCommit={(v) => patch({ max_friends_per_job: v })}
+                  />
+                 </Field>
+                <Field label="Guildas por crédito">
+                  <NumberField
+                    min={1}
+                    max={1000}
+                    value={settings.guildsPerCredit}
+                    onChange={(v) => setSettings({ ...settings, guildsPerCredit: v ?? 1 })}
+                    onCommit={(v) => patch({ guilds_per_credit: v })}
+                  />
+                </Field>
+                <Field label="Máx. pedidos de guilda por envio">
+                  <NumberField
+                    min={1}
+                    max={100000}
+                    value={settings.maxGuildsPerJob}
+                    onChange={(v) => setSettings({ ...settings, maxGuildsPerJob: v ?? 1 })}
+                    onCommit={(v) => patch({ max_guilds_per_job: v })}
                   />
                 </Field>
                 <Field label="Apelido dos bots">
