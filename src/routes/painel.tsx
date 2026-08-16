@@ -65,6 +65,12 @@ function PainelPage() {
       .order("created_at", { ascending: false })
       .limit(20)
       .then(({ data }) => setFriendJobs((data ?? []) as Job[]));
+    supabase
+      .from("guild_jobs")
+      .select(cols)
+      .order("created_at", { ascending: false })
+      .limit(20)
+      .then(({ data }) => setGuildJobs((data ?? []) as Job[]));
   }, [user, wallet, net]);
 
   return (
