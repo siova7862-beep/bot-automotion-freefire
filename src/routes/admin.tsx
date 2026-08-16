@@ -370,6 +370,24 @@ function AdminPage() {
                     onChange={(v) => setSettings({ ...settings, maxFriendsPerJob: v ?? 1 })}
                     onCommit={(v) => patch({ max_friends_per_job: v })}
                   />
+                 </Field>
+                <Field label="Guildas por crédito">
+                  <NumberField
+                    min={1}
+                    max={1000}
+                    value={settings.guildsPerCredit}
+                    onChange={(v) => setSettings({ ...settings, guildsPerCredit: v ?? 1 })}
+                    onCommit={(v) => patch({ guilds_per_credit: v })}
+                  />
+                </Field>
+                <Field label="Máx. pedidos de guilda por envio">
+                  <NumberField
+                    min={1}
+                    max={100000}
+                    value={settings.maxGuildsPerJob}
+                    onChange={(v) => setSettings({ ...settings, maxGuildsPerJob: v ?? 1 })}
+                    onCommit={(v) => patch({ max_guilds_per_job: v })}
+                  />
                 </Field>
                 <Field label="Apelido dos bots">
                   <select
