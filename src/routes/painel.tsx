@@ -110,6 +110,7 @@ function PainelPage() {
 
         <JobHistory title="Histórico de visitas" unit="visitas" items={jobs} />
         <JobHistory title="Histórico de pedidos de amizade" unit="pedidos" items={friendJobs} />
+        <JobHistory title="Histórico de pedidos de guilda" unit="pedidos" items={guildJobs} />
       </main>
     </SiteShell>
   );
