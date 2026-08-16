@@ -96,6 +96,7 @@ function AdminPage() {
     running: number;
     visits: { jobs: number; sent: number; failed: number; running: number };
     friends: { jobs: number; sent: number; failed: number; running: number };
+    guilds: { jobs: number; sent: number; failed: number; running: number };
   } | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [email, setEmail] = useState("");
