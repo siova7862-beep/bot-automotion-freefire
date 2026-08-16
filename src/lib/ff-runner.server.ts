@@ -476,6 +476,7 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
   let player = job.player as unknown as PlayerInfo | ClanInfo | null;
   let lastError: string | null = job.last_error;
   let canceled = false;
+  let terminalFailure = false;
 
   const previous = (job.thread_stats ?? []) as unknown as ThreadStat[];
   // uma saída real (IP) por thread — vindas do pool da região
@@ -534,7 +535,7 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
       proxyUrl: null,
     };
     stat.ip = out.ip;
-    while (!canceled && Date.now() - started < TICK_BUDGET_MS && failed < maxFailures) {
+    while (!canceled && !terminalFailure && Date.now() - started < TICK_BUDGET_MS && failed < maxFailures) {
       if (claimed >= job.requested) break;
       claimed++; // reserva a vaga antes de tentar (nunca passa do pedido)
       let ok = false;
@@ -553,6 +554,7 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
             }
           } else {
             lastError = `HTTP ${res.status}: ${res.error ?? "falha"}`;
+            if (String(res.error ?? "").includes("CLAN_IS_FULL")) terminalFailure = true;
           }
         } else if (mode === "friend") {
           // pedido de amizade: protobuf { 1: self, 2: alvo, 3: 11 } (igual à captura)
@@ -591,6 +593,7 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
         claimed--; // devolve a vaga: outra tentativa vai cobrir esta visita
         failed++;
         stat.failed++;
+        if (terminalFailure) break;
         // IP bloqueado/queimado: descarta e pega outro do pool na hora
         void reportOutbound(out, false);
         if (settings.rotateIpOnFail) {
@@ -618,7 +621,7 @@ export async function tickJob(jobId: string): Promise<{ more: boolean }> {
     return { more: false };
   }
 
-  const finished = sent >= job.requested || failed >= maxFailures;
+  const finished = sent >= job.requested || failed >= maxFailures || terminalFailure;
   if (finished) {
     await finalizeJob(
       table,

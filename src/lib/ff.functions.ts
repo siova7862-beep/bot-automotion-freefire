@@ -108,7 +108,13 @@ export const startVisitJob = createServerFn({ method: "POST" })
       threads: data.threads ?? 1,
       mode: data.mode ?? "visit",
     });
-    if (r.ok && r.jobId) await (await import("./ff-web.server")).kickWorker(r.jobId);
+    if (r.ok && r.jobId) {
+      try {
+        await (await import("./ff-web.server")).kickWorker(r.jobId);
+      } catch {
+        // O job já existe e será retomado pelo polling da tela; não cobre novamente.
+      }
+    }
     return r;
   });
 
@@ -122,7 +128,11 @@ export const getJobStatus = createServerFn({ method: "POST" })
     // Se o worker do servidor parou (deploy, timeout...), reacende na hora:
     // assim a contagem continua subindo sem precisar sair e voltar na aba.
     if (job && (job.status === "running" || job.status === "queued") && (await isStalled(data.jobId))) {
-      await (await import("./ff-web.server")).kickWorker(data.jobId);
+      try {
+        await (await import("./ff-web.server")).kickWorker(data.jobId);
+      } catch {
+        // A próxima consulta tenta novamente; o estado do job continua preservado.
+      }
     }
     return job;
   });
