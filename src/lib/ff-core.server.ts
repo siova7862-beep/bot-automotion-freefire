@@ -560,3 +560,240 @@ export function parsePlayer(data: ProtoDict): PlayerInfo {
     bio: typeof basic[63] === "string" ? basic[63] : "",
   };
 }
+
+/* ------------------------------------------------------------------ */
+/* TCP: login completo + servidores reais (porte do main.py/xC4.py)     */
+/* ------------------------------------------------------------------ */
+
+/** Lê os campos de nível 1 em bytes crus (necessário para key/iv binários). */
+export function rawFields(buf: Buffer): Record<number, Buffer[]> {
+  const out: Record<number, Buffer[]> = {};
+  let i = 0;
+  while (i < buf.length) {
+    let key: bigint;
+    try {
+      [key, i] = readVarint(buf, i);
+    } catch {
+      break;
+    }
+    const num = Number(key >> 3n);
+    const wt = Number(key & 7n);
+    if (num === 0) break;
+    let val: Buffer;
+    if (wt === 0) {
+      let v: bigint;
+      const start = i;
+      [v, i] = readVarint(buf, i);
+      void v;
+      val = buf.subarray(start, i);
+    } else if (wt === 2) {
+      let ln: bigint;
+      [ln, i] = readVarint(buf, i);
+      const len = Number(ln);
+      val = buf.subarray(i, i + len);
+      i += len;
+    } else if (wt === 5) {
+      val = buf.subarray(i, i + 4);
+      i += 4;
+    } else if (wt === 1) {
+      val = buf.subarray(i, i + 8);
+      i += 8;
+    } else break;
+    (out[num] ??= []).push(val);
+  }
+  return out;
+}
+
+export type MajorLoginFull = {
+  jwt: string;
+  accountId: number;
+  serverUrl: string;
+  region: string;
+  key: Buffer;
+  iv: Buffer;
+  ts: number;
+};
+
+/** MajorLogin com key/iv/timestamp (campos 22/23/21) usados no handshake TCP. */
+export async function majorLoginFull(openId: string, accessToken: string, ctx: BotCtx): Promise<MajorLoginFull> {
+  const body = patchTemplate([
+    [GEN_OLD_OPEN_ID, openId],
+    [GEN_OLD_TOKEN, accessToken],
+    [GEN_OLD_TS, nowTs()],
+  ]);
+  const r = await postGame(LOGINBP, "MajorLogin", body, "", ctx);
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (!r.ok) throw new Error(`MajorLogin ${r.status}: ${buf.toString().slice(0, 120)}`);
+  const fields = rawFields(buf);
+  const str = (n: number) => (fields[n]?.[0] ? fields[n]![0]!.toString("utf8") : "");
+  const int = (n: number) => {
+    const b = fields[n]?.[0];
+    if (!b) return 0;
+    let v = 0n;
+    let s = 0n;
+    for (const byte of b) {
+      v |= BigInt(byte & 0x7f) << s;
+      s += 7n;
+    }
+    return Number(v);
+  };
+  const jwt = str(8);
+  if (!jwt.startsWith("eyJ")) throw new Error("MajorLogin sem JWT (IP/região bloqueada)");
+  let serverUrl = str(10);
+  if (serverUrl && !serverUrl.startsWith("http")) serverUrl = `https://${serverUrl}`;
+  const claims = jwtClaims(jwt);
+  return {
+    jwt,
+    accountId: int(1) || Number(claims["account_id"] ?? 0),
+    serverUrl: serverUrl.replace(/\/$/, ""),
+    region: str(2) || String(claims["noti_region"] ?? ""),
+    key: fields[22]?.[0] ?? Buffer.alloc(0),
+    iv: fields[23]?.[0] ?? Buffer.alloc(0),
+    ts: int(21),
+  };
+}
+
+export type LoginServers = {
+  accountUid: string;
+  region: string;
+  accountName: string;
+  gameServer: string;
+  chatServer: string;
+  clanId: string;
+};
+
+/** GetLoginData decodificado: nome da conta + IP:porta do jogo e do chat. */
+export async function loginDataFull(session: FFSession, ctx: BotCtx): Promise<LoginServers> {
+  const c = jwtClaims(session.jwt);
+  const body = patchTemplate([
+    [GEN_OLD_TS, nowTs()],
+    [GEN_OLD_TOKEN, session.accessToken],
+    [GEN_OLD_OPEN_ID, String(c["external_id"] ?? "")],
+    [GEN_OLD_SIG_MD5, String(c["signature_md5"] ?? "")],
+  ]);
+  const r = await postGame(clientHost(session), "GetLoginData", body, session.jwt, ctx);
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (!r.ok || !buf.length) throw new Error(`GetLoginData ${r.status}`);
+  const d = decodeProto(buf);
+  const s = (v: ProtoValue | undefined) => (typeof v === "string" ? v : v === undefined ? "" : String(v));
+  return {
+    accountUid: s(d[1]) || String(session.accountId),
+    region: s(d[3]) || session.region,
+    accountName: s(d[4]),
+    gameServer: s(d[14]),
+    chatServer: s(d[32]),
+    clanId: d[20] ? s(d[20]) : "",
+  };
+}
+
+/** Pacote de autenticação dos sockets TCP (porte fiel de xAuThSTarTuP). */
+export function authStartupPacket(uid: number, token: string, timestamp: number, key: Buffer, iv: Buffer): Buffer {
+  const uidHex = uid.toString(16);
+  const padded = uidHex.padStart(16, "0");
+  let tsHex = timestamp.toString(16);
+  if (tsHex.length % 2) tsHex = `0${tsHex}`;
+  const cipher = crypto.createCipheriv("aes-128-cbc", key, iv);
+  const enc = Buffer.concat([cipher.update(Buffer.from(token, "utf8")), cipher.final()]).toString("hex");
+  const lenHex = (enc.length / 2).toString(16);
+  return Buffer.from(`0115${padded}${tsHex}00000${lenHex}${enc}`, "hex");
+}
+
+/** Abre um socket TCP real (Node em dev, cloudflare:sockets em produção). */
+export async function tcpHandshake(
+  address: string,
+  payload: Buffer,
+  timeoutMs = 6000,
+): Promise<{ ok: boolean; bytes: number; error: string }> {
+  const [host, portStr] = address.split(":");
+  const port = Number(portStr);
+  if (!host || !port) return { ok: false, bytes: 0, error: "endereço inválido" };
+  try {
+    const net = await import("node:net").catch(() => null);
+    if (net?.connect) {
+      return await new Promise((resolve) => {
+        const socket = net.connect({ host, port });
+        let bytes = 0;
+        const done = (ok: boolean, error: string) => {
+          try {
+            socket.destroy();
+          } catch {
+            /* ignore */
+          }
+          resolve({ ok, bytes, error });
+        };
+        socket.setTimeout(timeoutMs);
+        socket.on("connect", () => socket.write(new Uint8Array(payload)));
+        socket.on("data", (d: Buffer) => {
+          bytes += d.length;
+          done(true, "");
+        });
+        socket.on("timeout", () => done(bytes > 0, bytes > 0 ? "" : "timeout"));
+        socket.on("error", (e: Error) => done(false, e.message));
+        socket.on("close", () => resolve({ ok: bytes > 0, bytes, error: bytes ? "" : "fechado" }));
+      });
+    }
+  } catch {
+    /* segue para o caminho edge */
+  }
+  try {
+    const mod = (await import(/* @vite-ignore */ "cloudflare:sockets")) as {
+      connect: (a: string) => { writable: WritableStream; readable: ReadableStream; close: () => void };
+    };
+    const sock = mod.connect(`${host}:${port}`);
+    const writer = sock.writable.getWriter();
+    await writer.write(new Uint8Array(payload));
+    writer.releaseLock();
+    const reader = sock.readable.getReader();
+    const first = (await Promise.race([
+      reader.read(),
+      new Promise((r) => setTimeout(() => r({ value: undefined, done: true }), timeoutMs)),
+    ])) as { value?: Uint8Array };
+    const bytes = first?.value?.length ?? 0;
+    try {
+      sock.close();
+    } catch {
+      /* ignore */
+    }
+    return { ok: bytes > 0, bytes, error: bytes ? "" : "sem resposta" };
+  } catch (e) {
+    return { ok: false, bytes: 0, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+export type TcpBoot = {
+  session: FFSession;
+  servers: LoginServers;
+  key: Buffer;
+  iv: Buffer;
+  ts: number;
+  tcp: { ok: boolean; bytes: number; error: string };
+};
+
+/** Cria uma conta, faz login completo e conecta nos servidores reais. */
+export async function bootTcpAccount(ctx: BotCtx): Promise<TcpBoot> {
+  const { uid, password } = await guestRegister(ctx);
+  const { openId, accessToken } = await tokenGrant(uid, password, ctx);
+  const generated = (await generateNickname(openId, ctx)) ?? `FF${uid}`;
+  const nickname = ctx.nickPrefix
+    ? `${ctx.nickPrefix}${Math.floor(Math.random() * 9000 + 1000)}`.slice(0, 16)
+    : generated;
+  await majorRegister(nickname, openId, accessToken, ctx);
+  const login = await majorLoginFull(openId, accessToken, ctx);
+  const session: FFSession = {
+    uid,
+    password,
+    openId,
+    accessToken,
+    jwt: login.jwt,
+    accountId: login.accountId,
+    region: login.region,
+    serverUrl: login.serverUrl,
+  };
+  const servers = await loginDataFull(session, ctx);
+  let tcp = { ok: false, bytes: 0, error: "sem servidor" };
+  if (servers.gameServer && login.key.length === 16 && login.iv.length === 16) {
+    const packet = authStartupPacket(login.accountId, login.jwt, login.ts, login.key, login.iv);
+    tcp = await tcpHandshake(servers.gameServer, packet);
+  }
+  return { session, servers, key: login.key, iv: login.iv, ts: login.ts, tcp };
+}
