@@ -22,6 +22,8 @@ export const getPublicConfig = createServerFn({ method: "GET" }).handler(async (
     maxFriendsPerJob: s.maxFriendsPerJob,
     guildsPerCredit: s.guildsPerCredit,
     maxGuildsPerJob: s.maxGuildsPerJob,
+    accountsPerCredit: s.accountsPerCredit,
+    maxAccountsPerJob: s.maxAccountsPerJob,
 
     defaultRegion: s.defaultRegion,
     nickMode: s.nickMode,
@@ -85,7 +87,7 @@ export const startVisitJob = createServerFn({ method: "POST" })
         uid: z.string().regex(/^\d{6,15}$/),
         amount: z.number().int().min(1).max(5000),
         region: z.string().min(2).max(10),
-        threads: z.number().int().min(1).max(30).optional(),
+        threads: z.number().int().min(1).max(50).optional(),
         mode: z.enum(["visit", "friend", "guild"]).optional(),
       })
       .parse(input),
@@ -245,12 +247,14 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
         max_friends_per_job: z.number().int().min(1).max(100000).optional(),
         guilds_per_credit: z.number().int().min(1).max(1000).optional(),
         max_guilds_per_job: z.number().int().min(1).max(100000).optional(),
+        accounts_per_credit: z.number().int().min(1).max(1000).optional(),
+        max_accounts_per_job: z.number().int().min(1).max(200).optional(),
 
         nick_mode: z.enum(["random", "prefix"]).optional(),
         nick_prefix: z.string().max(12).optional(),
         default_region: z.string().min(2).max(10).optional(),
         rotate_ip_on_fail: z.boolean().optional(),
-        max_threads: z.number().int().min(1).max(30).optional(),
+        max_threads: z.number().int().min(1).max(50).optional(),
         whatsapp: z.string().max(30).optional(),
         auto_refund: z.boolean().optional(),
       })
