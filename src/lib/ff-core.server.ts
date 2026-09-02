@@ -736,7 +736,8 @@ export async function tcpHandshake(
     /* segue para o caminho edge */
   }
   try {
-    const mod = (await import(/* @vite-ignore */ "cloudflare:sockets")) as {
+    const spec = "cloudflare:sockets";
+    const mod = (await import(/* @vite-ignore */ spec)) as {
       connect: (a: string) => { writable: WritableStream; readable: ReadableStream; close: () => void };
     };
     const sock = mod.connect(`${host}:${port}`);
