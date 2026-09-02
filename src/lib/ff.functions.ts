@@ -330,3 +330,106 @@ export const adminDeleteUpdate = createServerFn({ method: "POST" })
     const { deleteUpdate } = await import("./ff-runner.server");
     return deleteUpdate(data.id);
   });
+
+/* ---------------------------- TCP ---------------------------- */
+
+/** Liga N contas de verdade (login completo + servidores reais). */
+export const startTcpJob = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        accounts: z.number().int().min(1).max(200),
+        region: z.string().min(2).max(10),
+        threads: z.number().int().min(1).max(50),
+        fixedUid: z.string().regex(/^\d{6,15}$/).or(z.literal("")),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { rateLimit } = await import("./security.server");
+    const perUser = await rateLimit(`tcp:user:${context.userId}`, 10, 3_600, 1_800);
+    if (!perUser.allowed) return { ok: false, error: "Limite de ativações por hora atingido.", jobId: null };
+    const { createTcpJob } = await import("./ff-tcp.server");
+    const r = await createTcpJob({
+      userId: context.userId,
+      accounts: data.accounts,
+      region: data.region,
+      threads: data.threads,
+      fixedUid: data.fixedUid,
+    });
+    if (r.ok && r.jobId) {
+      try {
+        await (await import("./ff-web.server")).kickWorker(r.jobId, "tcp");
+      } catch {
+        // o polling da tela reacende
+      }
+    }
+    return r;
+  });
+
+/** Estado ao vivo das contas TCP. */
+export const getTcpJob = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ jobId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { getTcpJob: read, isTcpStalled } = await import("./ff-tcp.server");
+    const job = await read(data.jobId, context.userId);
+    if (job && (job.status === "running" || job.status === "queued") && (await isTcpStalled(data.jobId))) {
+      try {
+        await (await import("./ff-web.server")).kickWorker(data.jobId, "tcp");
+      } catch {
+        // tenta de novo no próximo polling
+      }
+    }
+    return job;
+  });
+
+/** Job TCP mais recente + histórico. */
+export const getTcpOverview = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { activeTcpJob, getTcpJob: read, listTcpJobs, listTcpCommands } = await import("./ff-tcp.server");
+    const id = await activeTcpJob(context.userId);
+    const job = id ? await read(id, context.userId) : null;
+    return {
+      job,
+      history: await listTcpJobs(context.userId),
+      commands: id ? await listTcpCommands(id, context.userId) : [],
+    };
+  });
+
+export const stopTcpJob = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ jobId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { stopTcpJob: stop } = await import("./ff-tcp.server");
+    return stop(data.jobId, context.userId);
+  });
+
+/** Executa um comando real com todas as contas online do job. */
+export const runTcpCommand = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        jobId: z.string().uuid(),
+        command: z.enum(["visit", "friend", "guild", "info", "ping"]),
+        targetUid: z.string().regex(/^\d{6,15}$/).or(z.literal("")),
+        accountsToUse: z.number().int().min(1).max(50).optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { rateLimit } = await import("./security.server");
+    const lim = await rateLimit(`tcpcmd:user:${context.userId}`, 60, 60, 60);
+    if (!lim.allowed) return { ok: false, error: "Muitos comandos seguidos. Aguarde.", okCount: 0, failCount: 0, result: "" };
+    const { runTcpCommand: run } = await import("./ff-tcp.server");
+    return run({
+      userId: context.userId,
+      jobId: data.jobId,
+      command: data.command,
+      targetUid: data.targetUid,
+      accountsToUse: data.accountsToUse,
+    });
+  });
