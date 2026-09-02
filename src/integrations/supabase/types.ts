@@ -10,12 +10,13 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.15"
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
       app_settings: {
         Row: {
+          accounts_per_credit: number
           auto_refund: boolean
           default_region: string
           friends_per_credit: number
@@ -26,6 +27,7 @@ export type Database = {
           maintenance_message: string
           maintenance_theme: Json
           maintenance_title: string
+          max_accounts_per_job: number
           max_friends_per_job: number
           max_guilds_per_job: number
           max_threads: number
@@ -40,6 +42,7 @@ export type Database = {
           whatsapp: string
         }
         Insert: {
+          accounts_per_credit?: number
           auto_refund?: boolean
           default_region?: string
           friends_per_credit?: number
@@ -50,6 +53,7 @@ export type Database = {
           maintenance_message?: string
           maintenance_theme?: Json
           maintenance_title?: string
+          max_accounts_per_job?: number
           max_friends_per_job?: number
           max_guilds_per_job?: number
           max_threads?: number
@@ -64,6 +68,7 @@ export type Database = {
           whatsapp?: string
         }
         Update: {
+          accounts_per_credit?: number
           auto_refund?: boolean
           default_region?: string
           friends_per_credit?: number
@@ -74,6 +79,7 @@ export type Database = {
           maintenance_message?: string
           maintenance_theme?: Json
           maintenance_title?: string
+          max_accounts_per_job?: number
           max_friends_per_job?: number
           max_guilds_per_job?: number
           max_threads?: number
@@ -520,6 +526,225 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      tcp_accounts: {
+        Row: {
+          chat_server: string
+          clan_id: string
+          created_at: string
+          game_server: string
+          id: string
+          job_id: string
+          last_error: string | null
+          last_seen: string | null
+          nickname: string
+          region: string
+          slot: number
+          status: string
+          tcp_ok: boolean
+          uid: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          chat_server?: string
+          clan_id?: string
+          created_at?: string
+          game_server?: string
+          id?: string
+          job_id: string
+          last_error?: string | null
+          last_seen?: string | null
+          nickname?: string
+          region?: string
+          slot?: number
+          status?: string
+          tcp_ok?: boolean
+          uid?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          chat_server?: string
+          clan_id?: string
+          created_at?: string
+          game_server?: string
+          id?: string
+          job_id?: string
+          last_error?: string | null
+          last_seen?: string | null
+          nickname?: string
+          region?: string
+          slot?: number
+          status?: string
+          tcp_ok?: boolean
+          uid?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tcp_accounts_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "tcp_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tcp_commands: {
+        Row: {
+          args: string
+          command: string
+          created_at: string
+          fail_count: number
+          id: string
+          job_id: string
+          ok_count: number
+          result: string
+          status: string
+          target_uid: string
+          user_id: string
+        }
+        Insert: {
+          args?: string
+          command: string
+          created_at?: string
+          fail_count?: number
+          id?: string
+          job_id: string
+          ok_count?: number
+          result?: string
+          status?: string
+          target_uid?: string
+          user_id: string
+        }
+        Update: {
+          args?: string
+          command?: string
+          created_at?: string
+          fail_count?: number
+          id?: string
+          job_id?: string
+          ok_count?: number
+          result?: string
+          status?: string
+          target_uid?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tcp_commands_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "tcp_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tcp_jobs: {
+        Row: {
+          created_at: string
+          credits_spent: number
+          failed: number
+          finished_at: string | null
+          fixed_uid: string
+          id: string
+          last_error: string | null
+          last_tick_at: string | null
+          online: number
+          refunded_credits: number
+          region: string
+          requested: number
+          started_at: string | null
+          status: string
+          threads: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          credits_spent?: number
+          failed?: number
+          finished_at?: string | null
+          fixed_uid?: string
+          id?: string
+          last_error?: string | null
+          last_tick_at?: string | null
+          online?: number
+          refunded_credits?: number
+          region?: string
+          requested?: number
+          started_at?: string | null
+          status?: string
+          threads?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          credits_spent?: number
+          failed?: number
+          finished_at?: string | null
+          fixed_uid?: string
+          id?: string
+          last_error?: string | null
+          last_tick_at?: string | null
+          online?: number
+          refunded_credits?: number
+          region?: string
+          requested?: number
+          started_at?: string | null
+          status?: string
+          threads?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      tcp_secrets: {
+        Row: {
+          access_token: string
+          account_id: string
+          created_at: string
+          iv_hex: string
+          jwt: string
+          key_hex: string
+          open_id: string
+          server_url: string
+          ts: number
+        }
+        Insert: {
+          access_token?: string
+          account_id: string
+          created_at?: string
+          iv_hex?: string
+          jwt?: string
+          key_hex?: string
+          open_id?: string
+          server_url?: string
+          ts?: number
+        }
+        Update: {
+          access_token?: string
+          account_id?: string
+          created_at?: string
+          iv_hex?: string
+          jwt?: string
+          key_hex?: string
+          open_id?: string
+          server_url?: string
+          ts?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tcp_secrets_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: true
+            referencedRelation: "tcp_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {

@@ -66,6 +66,8 @@ export type AppSettings = {
   maxFriendsPerJob: number;
   guildsPerCredit: number;
   maxGuildsPerJob: number;
+  accountsPerCredit: number;
+  maxAccountsPerJob: number;
 
   nickMode: string;
   nickPrefix: string;
@@ -90,12 +92,14 @@ const FALLBACK: AppSettings = {
   maxFriendsPerJob: 500,
   guildsPerCredit: 10,
   maxGuildsPerJob: 500,
+  accountsPerCredit: 5,
+  maxAccountsPerJob: 50,
 
   nickMode: "random",
   nickPrefix: "",
   defaultRegion: "BR",
   rotateIpOnFail: true,
-  maxThreads: 30,
+  maxThreads: 50,
   whatsapp: "+14389423427",
   autoRefund: true,
 };
@@ -119,12 +123,16 @@ export async function loadSettings(): Promise<AppSettings> {
       (data as { guilds_per_credit?: number }).guilds_per_credit ?? FALLBACK.guildsPerCredit,
     maxGuildsPerJob:
       (data as { max_guilds_per_job?: number }).max_guilds_per_job ?? FALLBACK.maxGuildsPerJob,
+    accountsPerCredit:
+      (data as { accounts_per_credit?: number }).accounts_per_credit ?? FALLBACK.accountsPerCredit,
+    maxAccountsPerJob:
+      (data as { max_accounts_per_job?: number }).max_accounts_per_job ?? FALLBACK.maxAccountsPerJob,
 
     nickMode: data.nick_mode,
     nickPrefix: data.nick_prefix,
     defaultRegion: data.default_region,
     rotateIpOnFail: data.rotate_ip_on_fail,
-    maxThreads: Math.min(30, Math.max(1, data.max_threads ?? 30)),
+    maxThreads: Math.min(50, Math.max(1, data.max_threads ?? 50)),
     whatsapp: data.whatsapp ?? FALLBACK.whatsapp,
     autoRefund: data.auto_refund ?? true,
   };

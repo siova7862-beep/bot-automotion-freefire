@@ -17,6 +17,7 @@ import { Route as BanidosRouteImport } from './routes/banidos'
 import { Route as FreefireRouteImport } from './routes/freefire'
 import { Route as PainelRouteImport } from './routes/painel'
 import { Route as PlanosRouteImport } from './routes/planos'
+import { Route as TcpRouteImport } from './routes/tcp'
 import { Route as ApiPublicWorkerTickRouteImport } from './routes/api/public/worker/tick'
 
 const IndexRoute = IndexRouteImport.update({
@@ -59,6 +60,11 @@ const PlanosRoute = PlanosRouteImport.update({
   path: '/planos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TcpRoute = TcpRouteImport.update({
+  id: '/tcp',
+  path: '/tcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicWorkerTickRoute = ApiPublicWorkerTickRouteImport.update({
   id: '/api/public/worker/tick',
   path: '/api/public/worker/tick',
@@ -74,6 +80,7 @@ export interface FileRoutesByFullPath {
   '/freefire': typeof FreefireRoute
   '/painel': typeof PainelRoute
   '/planos': typeof PlanosRoute
+  '/tcp': typeof TcpRoute
   '/api/public/worker/tick': typeof ApiPublicWorkerTickRoute
 }
 export interface FileRoutesByTo {
@@ -85,6 +92,7 @@ export interface FileRoutesByTo {
   '/freefire': typeof FreefireRoute
   '/painel': typeof PainelRoute
   '/planos': typeof PlanosRoute
+  '/tcp': typeof TcpRoute
   '/api/public/worker/tick': typeof ApiPublicWorkerTickRoute
 }
 export interface FileRoutesById {
@@ -97,6 +105,7 @@ export interface FileRoutesById {
   '/freefire': typeof FreefireRoute
   '/painel': typeof PainelRoute
   '/planos': typeof PlanosRoute
+  '/tcp': typeof TcpRoute
   '/api/public/worker/tick': typeof ApiPublicWorkerTickRoute
 }
 export interface FileRouteTypes {
@@ -110,6 +119,7 @@ export interface FileRouteTypes {
     | '/freefire'
     | '/painel'
     | '/planos'
+    | '/tcp'
     | '/api/public/worker/tick'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -121,6 +131,7 @@ export interface FileRouteTypes {
     | '/freefire'
     | '/painel'
     | '/planos'
+    | '/tcp'
     | '/api/public/worker/tick'
   id:
     | '__root__'
@@ -132,6 +143,7 @@ export interface FileRouteTypes {
     | '/freefire'
     | '/painel'
     | '/planos'
+    | '/tcp'
     | '/api/public/worker/tick'
   fileRoutesById: FileRoutesById
 }
@@ -144,6 +156,7 @@ export interface RootRouteChildren {
   FreefireRoute: typeof FreefireRoute
   PainelRoute: typeof PainelRoute
   PlanosRoute: typeof PlanosRoute
+  TcpRoute: typeof TcpRoute
   ApiPublicWorkerTickRoute: typeof ApiPublicWorkerTickRoute
 }
 
@@ -205,6 +218,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlanosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tcp': {
+      id: '/tcp'
+      path: '/tcp'
+      fullPath: '/tcp'
+      preLoaderRoute: typeof TcpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/worker/tick': {
       id: '/api/public/worker/tick'
       path: '/api/public/worker/tick'
@@ -224,6 +244,7 @@ const rootRouteChildren: RootRouteChildren = {
   FreefireRoute: FreefireRoute,
   PainelRoute: PainelRoute,
   PlanosRoute: PlanosRoute,
+  TcpRoute: TcpRoute,
   ApiPublicWorkerTickRoute: ApiPublicWorkerTickRoute,
 }
 export const routeTree = rootRouteImport
