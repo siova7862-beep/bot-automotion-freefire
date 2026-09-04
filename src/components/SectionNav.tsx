@@ -1,11 +1,12 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Flame, LayoutGrid, CreditCard, Shield, LogOut, Sparkles, Gavel } from "lucide-react";
+import { Flame, LayoutGrid, CreditCard, Shield, LogOut, Sparkles, Gavel, Cpu } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 
 const tabs = [
   { to: "/painel", label: "Indus", icon: LayoutGrid },
   { to: "/freefire", label: "Free Fire", icon: Flame },
+  { to: "/tcp", label: "TCP", icon: Cpu },
   { to: "/planos", label: "Planos", icon: CreditCard },
   { to: "/atualizacoes", label: "Atualizações", icon: Sparkles },
   { to: "/banidos", label: "Banidos", icon: Gavel },
