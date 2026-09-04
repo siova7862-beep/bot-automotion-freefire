@@ -84,7 +84,7 @@ const COMMANDS = [
 type CommandId = (typeof COMMANDS)[number]["id"];
 
 function TcpPage() {
-  const config = useSiteConfig();
+  const { config } = useSiteConfig();
   const start = useServerFn(startTcpJob);
   const status = useServerFn(getTcpJob);
   const overview = useServerFn(getTcpOverview);
@@ -242,11 +242,11 @@ function TcpPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>Número de contas (até {maxAccounts})</Label>
-                <NumberField value={accounts} onChange={setAccounts} min={1} max={maxAccounts} />
+                <NumberField value={accounts} onChange={(v) => setAccounts(v ?? 1)} min={1} max={maxAccounts} />
               </div>
               <div>
                 <Label>Threads (até {maxThreads})</Label>
-                <NumberField value={threads} onChange={setThreads} min={1} max={maxThreads} />
+                <NumberField value={threads} onChange={(v) => setThreads(v ?? 1)} min={1} max={maxThreads} />
               </div>
               <div>
                 <Label>Região</Label>
