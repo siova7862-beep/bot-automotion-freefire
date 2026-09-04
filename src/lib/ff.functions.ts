@@ -430,6 +430,6 @@ export const runTcpCommand = createServerFn({ method: "POST" })
       jobId: data.jobId,
       command: data.command,
       targetUid: data.targetUid,
-      accountsToUse: data.accountsToUse,
+      ...(data.accountsToUse === undefined ? {} : { accountsToUse: data.accountsToUse }),
     });
   });
